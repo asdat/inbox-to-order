@@ -4,6 +4,7 @@ import { requireJson } from './auth/middleware';
 import type { SessionClaims } from './auth/session';
 import type { TenantScope } from './db/scope';
 import type { Env } from './env';
+import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { intakeRoutes } from './routes/intake';
 
@@ -21,5 +22,6 @@ export function createApp() {
   app.get('/health', (c) => c.json({ ok: true }));
   app.route('/', authRoutes);
   app.route('/', intakeRoutes);
+  app.route('/', adminRoutes);
   return app;
 }

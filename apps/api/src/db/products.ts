@@ -80,7 +80,9 @@ export function ftsQuery(text: string): string | null {
   const tokens = text
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
-    .filter((t) => t.length > 0)
+    // "80g" / "25kg" → "80", "g" / "25", "kg": catalogue text writes "80 g", "25 kg".
+    .flatMap((t) => (/^\d+\p{L}+$/u.test(t) ? [t.match(/^\d+/)![0], t.replace(/^\d+/, '')] : [t]))
+    .filter((t) => t.length > 1 || /\d/.test(t))
     .slice(0, 12);
   if (tokens.length === 0) return null;
   return tokens.map((t) => `"${t}"*`).join(' OR ');
