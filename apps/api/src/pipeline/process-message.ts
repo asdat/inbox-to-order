@@ -10,7 +10,7 @@ import * as tenants from '../db/tenants';
 import type { Env } from '../env';
 import { loadInbound } from '../intake/store';
 import { providerFor } from '../llm/select';
-import { LlmError } from '../llm/types';
+import { LlmError, type LlmProvider } from '../llm/types';
 import { validateDraft } from '../rules/validate-draft';
 import { canSpend, recordSpend } from './budget';
 
@@ -25,6 +25,22 @@ export interface ProcessResult {
   runId: string | null;
   draftId: string | null;
   status: MessageStatus;
+}
+
+const BUDGET_REASON = "Today's demo budget ran out during this run.";
+
+/**
+ * Checks the daily budget before every model call, not only when a run starts, so runs that
+ * start together cannot each spend past the cap. Overshoot is bounded by calls already in flight.
+ */
+function budgeted(env: Env, p: LlmProvider): LlmProvider {
+  return {
+    id: p.id,
+    async generate(req) {
+      if (!(await canSpend(env))) throw new LlmError('budget', 'The daily demo budget is spent');
+      return p.generate(req);
+    },
+  };
 }
 
 /** The whole pipeline for one inbound message: budget → extract → resolve → validate → draft. */
@@ -78,6 +94,7 @@ export async function processMessage(
   const fail = async (
     reason: string,
     extracted: Parameters<typeof drafts.insert>[1]['extracted'] = null,
+    status: 'failed' | 'budget_reached' = 'failed',
   ): Promise<ProcessResult> => {
     await drafts.supersedeOpen(s, messageId);
     const draftId = newId('drf');
@@ -93,15 +110,16 @@ export async function processMessage(
       failureReason: reason,
       extracted,
     });
-    await messages.setStatus(s, messageId, 'failed');
+    await messages.setStatus(s, messageId, status);
     await finish('failed', reason);
-    return { runId, draftId, status: 'failed' };
+    return { runId, draftId, status };
   };
 
   try {
     const input = await loadInbound(env, s, messageId);
     if (!input) return await fail('The stored message could not be read.');
-    const provider = providerFor(env, providerId);
+    const provider =
+      opts.purpose === 'prod' ? budgeted(env, providerFor(env, providerId)) : providerFor(env, providerId);
 
     let extracted;
     try {
@@ -121,6 +139,7 @@ export async function processMessage(
         latencyMs: 0,
         error: detail,
       });
+      if (err.kind === 'budget') return await fail(BUDGET_REASON, null, 'budget_reached');
       return await fail('Extraction failed: ' + detail);
     }
     if (!extracted.ok) return await fail(extracted.reason);
@@ -144,6 +163,8 @@ export async function processMessage(
         retryDelayMs: opts.retryDelayMs,
       },
     );
+    if (outcome.kind === 'stopped' && outcome.reason === 'budget')
+      return await fail(BUDGET_REASON, extracted.order, 'budget_reached');
     if (outcome.kind === 'stopped')
       return await fail(`Agent stopped (${outcome.reason}): ${outcome.detail}`, extracted.order);
 

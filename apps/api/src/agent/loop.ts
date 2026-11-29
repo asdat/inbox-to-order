@@ -14,7 +14,7 @@ import { recordModelCall } from './extract';
 import { resolveSystem } from './prompts';
 import type { Trace } from './trace';
 
-export type StopReason = 'max_steps' | 'max_cost' | 'no_proposal' | 'provider_error';
+export type StopReason = 'max_steps' | 'max_cost' | 'no_proposal' | 'provider_error' | 'budget';
 export type ResolveOutcome =
   { kind: 'proposed'; proposal: ProposedDraft } | { kind: 'stopped'; reason: StopReason; detail: string };
 
@@ -96,7 +96,7 @@ export async function runResolve(
         latencyMs: 0,
         error: detail,
       });
-      return { kind: 'stopped', reason: 'provider_error', detail };
+      return { kind: 'stopped', reason: err.kind === 'budget' ? 'budget' : 'provider_error', detail };
     }
     await recordModelCall(trace, 'resolve', model, messages, res);
     messages.push({ role: 'assistant', content: res.parts });

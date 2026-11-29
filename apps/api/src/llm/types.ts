@@ -45,7 +45,7 @@ export interface LlmProvider {
   generate(req: GenerateRequest): Promise<GenerateResult>;
 }
 
-export type LlmErrorKind = 'rate_limited' | 'server' | 'timeout' | 'bad_request' | 'malformed';
+export type LlmErrorKind = 'rate_limited' | 'server' | 'timeout' | 'bad_request' | 'malformed' | 'budget';
 
 export class LlmError extends Error {
   constructor(
