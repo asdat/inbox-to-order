@@ -29,11 +29,15 @@ const map = (r: Row): Outbound => ({
 });
 
 export function insertStmt(s: TenantScope, o: Omit<Outbound, 'status' | 'sentAt'>): D1PreparedStatement {
-  return s.db
-    .prepare(
-      'INSERT INTO outbound_messages (id, tenant_id, order_id, to_addr, subject, body) VALUES (?, ?, ?, ?, ?, ?)',
-    )
-    .bind(o.id, s.tenantId, o.orderId, o.to, o.subject, o.body);
+  return (
+    s.db
+      // Only for an order that exists (see orders.insertStmt).
+      .prepare(
+        `INSERT INTO outbound_messages (id, tenant_id, order_id, to_addr, subject, body)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM orders WHERE tenant_id = ?2 AND id = ?3)`,
+      )
+      .bind(o.id, s.tenantId, o.orderId, o.to, o.subject, o.body)
+  );
 }
 export async function get(s: TenantScope, id: string): Promise<Outbound | null> {
   const r = await s.db

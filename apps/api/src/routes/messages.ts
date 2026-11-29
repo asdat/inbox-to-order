@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppEnv } from '../app';
 import { requireRole, requireSession } from '../auth/middleware';
+import * as drafts from '../db/drafts';
 import * as messages from '../db/messages';
 import { fail } from '../http';
 import { startProcessing } from '../intake/store';
@@ -27,6 +28,8 @@ export const messageRoutes = new Hono<AppEnv>()
     // Only finished, unapproved messages can be re-run; the check and the change are one statement.
     if (!(await messages.transition(c.var.scope, msg.id, [...RERUNNABLE], 'received')))
       fail(409, `A ${msg.status} message cannot be re-run`);
+    // Retire the open draft now, so it cannot be approved while the new run works.
+    await drafts.supersedeOpen(c.var.scope, msg.id);
     await startProcessing(
       c.env,
       c.var.scope.tenantId,

@@ -35,11 +35,16 @@ const map = (r: Row): Order => ({
   currency: r.currency,
 });
 
+/**
+ * Inserts the order only if its draft is now 'approved'. A D1 batch does not abort when an
+ * UPDATE changes no rows, so the guard lives in the statement itself.
+ */
 export function insertStmt(s: TenantScope, o: Omit<Order, 'currency'>): D1PreparedStatement {
   return s.db
     .prepare(
       `INSERT INTO orders (id, tenant_id, number, draft_id, customer_id, approved_by, approved_at, lines, total_cents)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+       WHERE EXISTS (SELECT 1 FROM draft_orders WHERE tenant_id = ?2 AND id = ?4 AND status = 'approved')`,
     )
     .bind(
       o.id,

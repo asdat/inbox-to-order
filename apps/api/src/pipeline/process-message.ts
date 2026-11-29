@@ -40,11 +40,15 @@ export async function processMessage(
   if (!tenant) throw new Error(`Tenant ${s.tenantId} not found`);
   const today = opts.today ?? new Date().toISOString().slice(0, 10);
 
+  // Claim first: a message that changed meanwhile (its old draft approved) is left alone.
+  if (!(await messages.claim(s, messageId))) {
+    const now = await messages.get(s, messageId);
+    return { runId: null, draftId: null, status: now?.status ?? msg.status };
+  }
   if (opts.purpose === 'prod' && !(await canSpend(env))) {
     await messages.setStatus(s, messageId, 'budget_reached');
     return { runId: null, draftId: null, status: 'budget_reached' };
   }
-  await messages.setStatus(s, messageId, 'processing');
 
   const providerId = opts.provider ?? tenant.settings.provider;
   const models = opts.models ?? tenant.settings.models[providerId];

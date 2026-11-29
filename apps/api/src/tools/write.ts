@@ -56,10 +56,12 @@ export const createOrder = defineTool({
         subject: reply.subject,
         body: reply.body,
       }),
-      customers.addBalanceStmt(scope, customer.id, draft.totalCents),
+      customers.addBalanceStmt(scope, customer.id, draft.totalCents, orderId),
+      messages.approveIfOrderStmt(scope, draft.messageId, orderId),
     ]);
-    if (res[0]!.meta.changes !== 1) throw new Error('Draft is no longer awaiting approval');
-    await messages.setStatus(scope, draft.messageId, 'approved');
+    // Every statement after the first is guarded on its effect, so a draft that changed between
+    // the gate check and this batch leaves no order, reply or balance behind.
+    if (res[1]!.meta.changes !== 1) throw new Error('Draft is no longer awaiting approval');
     return { orderId, number, replyId };
   },
 });

@@ -176,6 +176,7 @@ describe('dashboard routes', () => {
 
   it('orders list names the approver, not just the user id', async () => {
     const { id: draftId } = await makeDraft(s(), cementFor('cus_kg-0142'));
+    await env.DB.prepare(`UPDATE draft_orders SET status = 'approved' WHERE id = ?`).bind(draftId).run();
     await orders
       .insertStmt(s(), {
         id: 'ord_named',
