@@ -1,0 +1,766 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inbox-to-Order Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sticky ops bar, then a list/detail split that stacks to one column on phones. */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --sunken:#f7f8fb; --line:#dfe3ea; --fg:#141a24; --mute:#5f6b7d;
+  --accent:#2747c9; --accent-fg:#ffffff; --accent-soft:#e8edfc;
+  --bar:#121826; --bar-fg:#e9edf5; --bar-mute:#8d97aa; --bar-line:#2a3346;
+  --ok:#11703a; --ok-soft:#dcf3e4; --warn:#a2560a; --warn-soft:#fdf0d8; --bad:#b4232a; --bad-soft:#fde3e3;
+  --m:#6d3fd1; --t:#0a7f95;
+  --sans:"IBM Plex Sans",-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e121a; --surface:#161b25; --sunken:#1b2130; --line:#2a3242; --fg:#e6eaf2; --mute:#97a1b3;
+  --accent:#7d97ff; --accent-fg:#0e121a; --accent-soft:#1f2a4d;
+  --bar:#0a0d14; --bar-fg:#e6eaf2; --bar-mute:#8590a4; --bar-line:#252d3d;
+  --ok:#5fd28b; --ok-soft:#14301f; --warn:#f0b35a; --warn-soft:#35270f; --bad:#ff8086; --bad-soft:#3a1719;
+  --m:#b195ff; --t:#4fd0e6; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e121a; --surface:#161b25; --sunken:#1b2130; --line:#2a3242; --fg:#e6eaf2; --mute:#97a1b3;
+  --accent:#7d97ff; --accent-fg:#0e121a; --accent-soft:#1f2a4d;
+  --bar:#0a0d14; --bar-fg:#e6eaf2; --bar-mute:#8590a4; --bar-line:#252d3d;
+  --ok:#5fd28b; --ok-soft:#14301f; --warn:#f0b35a; --warn-soft:#35270f; --bad:#ff8086; --bad-soft:#3a1719;
+  --m:#b195ff; --t:#4fd0e6; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bar)}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono);font-size:12.5px}
+.mute{color:var(--mute)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bar);color:var(--bar-fg);border-bottom:1px solid var(--bar-line)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-block:10px}
+.brand{font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:8px;margin-right:4px}
+.brand i{width:10px;height:10px;border-radius:2px;background:var(--accent);display:inline-block}
+.tabs{display:flex;gap:2px;flex-wrap:wrap}
+.tabs button{background:none;border:0;color:var(--bar-mute);padding:6px 10px;border-radius:6px;cursor:pointer}
+.tabs button.on{background:var(--bar-line);color:var(--bar-fg)}
+.tabs button:hover{color:var(--bar-fg)}
+.spacer{flex:1}
+.ctl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--bar-mute)}
+.ctl select{background:var(--bar-line);border:1px solid var(--bar-line);color:var(--bar-fg);border-radius:6px;padding:5px 8px;font-size:13px}
+.notice{background:var(--accent-soft);color:var(--fg);font-size:12.5px;padding-block:7px;border-bottom:1px solid var(--line)}
+
+main{padding-block:16px 32px;display:grid;gap:16px}
+.split{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
+.ph{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ph h2{margin:0;font-size:15px;font-weight:600}
+.pb{padding:14px}
+.label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--mute)}
+.btn.pr{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.dg{color:var(--bad)}
+.btn.sm{padding:3px 9px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-ok{background:var(--ok-soft);color:var(--ok)} .p-warn{background:var(--warn-soft);color:var(--warn)} .p-bad{background:var(--bad-soft);color:var(--bad)}
+.p-acc{background:var(--accent-soft);color:var(--accent)} .p-n{background:var(--sunken);color:var(--mute);border:1px solid var(--line)}
+
+.inbox{list-style:none;margin:0;padding:0}
+.inbox li{border-bottom:1px solid var(--line)}
+.inbox li:last-child{border-bottom:0}
+.inbox button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;padding:11px 14px;cursor:pointer}
+.inbox button:hover{background:var(--sunken)}
+.inbox li.on button{background:var(--accent-soft)}
+.inbox .sub{grid-column:1/-1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu{position:relative}
+.menu-list{position:absolute;right:0;top:calc(100% + 6px);z-index:10;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);width:min(320px,80vw);padding:4px}
+.menu-list button{all:unset;box-sizing:border-box;display:block;width:100%;padding:8px 10px;border-radius:6px;cursor:pointer}
+.menu-list button:hover{background:var(--sunken)}
+
+.mail{white-space:pre-wrap;font:13.5px/1.55 var(--sans);margin:6px 0 0}
+.att{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:10px;background:var(--sunken)}
+.pdf{width:30px;height:38px;border-radius:4px;background:var(--bad-soft);color:var(--bad);font-weight:700;font-size:10px;display:grid;place-items:center;flex:none}
+
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;font-size:13.5px}
+.kv>div:nth-child(odd){color:var(--mute)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.hl td{background:var(--warn-soft)}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--sunken)} tr.sel td{background:var(--accent-soft)}
+td select,td input{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px;max-width:100%}
+td input.q{width:72px;text-align:right}
+.conf{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.conf b{display:block;width:46px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.conf b i{display:block;height:100%}
+
+.flags{display:grid;gap:8px}
+.flag{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;padding:9px 12px;border-radius:8px;font-size:13.5px}
+.flag.warn{background:var(--warn-soft)} .flag.bad{background:var(--bad-soft)} .flag.ok{background:var(--ok-soft)}
+.flag .k{font-weight:700;min-width:70px}
+.flag.warn .k{color:var(--warn)} .flag.bad .k{color:var(--bad)} .flag.ok .k{color:var(--ok)}
+.flag .t{flex:1;min-width:200px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.confirm{border:1px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:12px;display:grid;gap:10px}
+
+.steps{list-style:none;margin:0;padding:0}
+.step{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);animation:in .25s ease-out}
+.step:last-child{border-bottom:0}
+@keyframes in{from{transform:translateY(4px);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.step{animation:none}}
+.dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--surface)}
+.d-model{background:var(--m)} .d-tool{background:var(--t)} .d-validate{background:var(--ok)} .d-gate{background:var(--warn)} .d-write{background:var(--bad)}
+.io{background:var(--sunken);border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-top:5px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.step .meta{font-size:12px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.working{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);color:var(--mute)}
+.spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.tile{padding:12px 14px;border-right:1px solid var(--line)}
+.tile:last-child{border-right:0}
+.tile .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .l{font-size:12px;color:var(--mute)}
+.bar-h{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px;width:120px}
+.bar-h i{display:block;height:100%;background:var(--ok)}
+textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface);resize:vertical;font-size:13.5px}
+.empty{padding:28px 14px;text-align:center;color:var(--mute)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--bar);color:var(--bar-fg);padding:10px 16px;border-radius:8px;font-size:13.5px;z-index:40;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+.link{background:none;border:0;padding:0;color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline}
+footer{padding-block:0 24px;color:var(--mute);font-size:12px}
+</style>
+
+<div id="app"></div>
+
+<script type="text/x-template" id="tpl">
+<header>
+  <div class="bar wrap">
+    <div class="brand"><i></i>Inbox-to-Order</div>
+    <nav class="tabs" aria-label="Sections">
+      <button v-for="t in tabs" :key="t.id" :class="{on:tab===t.id}" @click="go(t.id)">{{t.name}}<span v-if="t.id==='inbox' && reviewCount" class="pill p-warn" style="margin-left:6px">{{reviewCount}}</span></button>
+    </nav>
+    <span class="spacer"></span>
+    <label class="ctl" for="tenant">Tenant
+      <select id="tenant" v-model="tenantId"><option v-for="t in TENANTS" :value="t.id">{{t.name}}</option></select></label>
+    <label class="ctl" for="provider">Model
+      <select id="provider" v-model="provider"><option v-for="p in PROVIDERS" :value="p.id">{{p.name}}</option></select></label>
+    <label class="ctl" for="role">User
+      <select id="role" v-model="role"><option value="rep">Ana R. · sales rep</option><option value="viewer">Marko P. · viewer</option></select></label>
+  </div>
+</header>
+<div class="notice wrap">Prototype with simulated agent runs and made-up data. No real model is called. Switching tenant shows a fully separate company: its own catalog, customers and orders.</div>
+
+<main class="wrap">
+
+  <!-- INBOX -->
+  <div v-if="tab==='inbox'" class="split">
+    <section class="panel">
+      <div class="ph"><h2>Inbox</h2><span class="mute" style="font-size:12px">{{tenant.inbox}}</span><span class="spacer"></span>
+        <div class="menu">
+          <button class="btn sm" @click="menu=!menu" :disabled="!samplesLeft.length">+ Send a sample email</button>
+          <div v-if="menu" class="menu-list">
+            <button v-for="s in samplesLeft" :key="s.id" @click="addSample(s)"><b>{{s.fromName}}</b><div class="mute" style="font-size:12.5px">{{s.hint}}</div></button>
+          </div>
+        </div>
+      </div>
+      <ul class="inbox">
+        <li v-for="m in messages" :key="m.id" :class="{on:m.id===selMsgId}">
+          <button @click="pickMsg(m.id)">
+            <b>{{m.fromName}}</b>
+            <span :class="'pill '+statusPill(m).cls">{{statusPill(m).text}}</span>
+            <span class="sub">{{m.subject}} · {{m.received}}</span>
+          </button>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="msg" class="panel" id="detail">
+      <div class="ph">
+        <h2>{{msg.subject}}</h2><span class="spacer"></span>
+        <span class="mute" style="font-size:12.5px">{{msg.from}} · {{LANGS[msg.lang]}}</span>
+      </div>
+      <div class="pb" style="border-bottom:1px solid var(--line)">
+        <div class="label">Original email</div>
+        <pre class="mail">{{msg.body}}</pre>
+        <div v-if="msg.attachment" class="att"><span class="pdf">PDF</span><div><b>{{msg.attachment.name}}</b><div class="mute" style="font-size:12.5px">{{msg.attachment.note}}</div></div></div>
+      </div>
+
+      <!-- not processed -->
+      <div v-if="msg.status==='new'" class="pb" style="display:grid;gap:10px">
+        <div class="mute">The agent has not read this email yet. In the real app this starts as soon as the email arrives.</div>
+        <div><button class="btn pr" @click="process(msg, provider)">Run agent with {{providerName(provider)}}</button></div>
+      </div>
+
+      <!-- running -->
+      <template v-if="msg.status==='processing' && currentRun">
+        <div class="working"><span class="spin"></span>Agent is working with {{providerName(currentRun.provider)}}. Step {{currentRun.steps.length}}…</div>
+        <ol class="steps"><step-row v-for="s in currentRun.steps" :key="s.seq" :s="s"></step-row></ol>
+      </template>
+
+      <!-- draft -->
+      <template v-if="draft && msg.status!=='processing'">
+        <div class="ph">
+          <h2>Draft order {{draft.id}}</h2>
+          <span v-if="draft.status==='approved'" class="pill p-ok">Approved · {{draft.orderId}}</span>
+          <span v-else-if="draft.status==='rejected'" class="pill p-n">Rejected</span>
+          <span v-else-if="openFlags.length" class="pill p-warn">{{openFlags.length}} to check</span>
+          <span v-else class="pill p-acc">Ready to approve</span>
+          <span class="spacer"></span>
+          <button class="link" style="font-size:12.5px" @click="openRun(draft.runId)">Run {{draft.runId}} · {{fmtSec(runById(draft.runId).latency)}} · {{fmtUsd(runById(draft.runId).cost)}} · {{providerName(runById(draft.runId).provider)}}</button>
+        </div>
+        <div class="pb">
+          <div class="kv">
+            <div>Customer</div>
+            <div>
+              <template v-if="customer"><b>{{customer.name}}</b> · {{customer.id}} <span class="pill p-ok" v-if="draft.matchedBy">{{draft.matchedBy}}</span></template>
+              <select v-else id="pick-customer" v-model="draft.customerId" :disabled="locked" style="border:1px solid var(--bad);border-radius:6px;padding:3px 6px;background:var(--surface)">
+                <option :value="null">Choose a customer…</option>
+                <option v-for="c in tenant.customers" :value="c.id">{{c.name}} ({{c.id}})</option>
+              </select>
+            </div>
+            <div>Deliver to</div><div>{{draft.deliverTo}}</div>
+            <div>Requested</div><div>{{draft.date}}</div>
+            <div v-if="customer">Credit</div><div v-if="customer">{{fmtEur(customer.balance)}} open of {{fmtEur(customer.limit)}} limit</div>
+          </div>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>As written</th><th>Matched product</th><th class="num">Qty</th><th>Unit</th><th class="num">Price</th><th class="num">Total</th><th>Match</th></tr></thead>
+            <tbody>
+              <tr v-for="(l,i) in draft.lines" :key="i" :class="{hl: lineHasFlag(l)}">
+                <td style="min-width:150px">{{l.text}}</td>
+                <td style="min-width:210px">
+                  <select :id="'sku-'+i" v-model="l.sku" :disabled="locked" @change="l.touched=true">
+                    <option v-for="a in l.alts" :value="a[0]">{{a[0]}} ({{a[1].toFixed(2)}})</option>
+                  </select>
+                  <div class="mute" style="font-size:12.5px;margin-top:3px">{{prod(l.sku).name}} · stock {{prod(l.sku).stock}} {{prod(l.sku).unit}}</div>
+                </td>
+                <td class="num"><input :id="'qty-'+i" class="q" type="number" min="0" step="any" v-model.number="l.qty" :disabled="locked"></td>
+                <td>{{prod(l.sku).unit}}</td>
+                <td class="num">{{fmtEur(prod(l.sku).price)}}</td>
+                <td class="num">{{fmtEur(lineTotal(l))}}</td>
+                <td><span class="conf"><b><i :style="{width:(lineScore(l)*100)+'%',background:lineScore(l)<0.75?'var(--warn)':'var(--ok)'}"></i></b>{{lineScore(l).toFixed(2)}}</span></td>
+              </tr>
+              <tr><td colspan="5" class="num"><b>Total excl. VAT</b></td><td class="num"><b>{{fmtEur(draftTotal)}}</b></td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pb" style="display:grid;gap:14px">
+          <div class="flags">
+            <div v-for="f in flags" :key="f.key" :class="'flag '+f.sev">
+              <span class="k">{{f.kind}}</span><span class="t">{{f.text}}</span>
+              <button v-if="f.fix && !locked" class="btn sm" @click="f.fix()">{{f.fixLabel}}</button>
+            </div>
+          </div>
+
+          <div v-if="confirming" class="confirm">
+            <div><b>Approve draft {{draft.id}}?</b> This creates an order for {{customer && customer.name}} ({{fmtEur(draftTotal)}}) and drafts a confirmation email.
+              <span v-if="openFlags.length"> {{openFlags.length}} item{{openFlags.length>1?'s are':' is'}} still open: {{openFlags.map(f=>f.kind).join(', ')}}.</span></div>
+            <div class="actions"><button class="btn" @click="confirming=false">Cancel</button><button class="btn pr" @click="approve">Approve and create order</button></div>
+          </div>
+
+          <div v-if="!locked && !confirming" class="actions">
+            <button class="btn dg" @click="reject">Reject</button>
+            <button class="btn" @click="openRun(draft.runId)">View run trace</button>
+            <button class="btn pr" :disabled="!canApprove" :title="approveHint" @click="confirming=true">Approve…</button>
+          </div>
+          <div v-if="!locked && approveHint" class="mute" style="text-align:right;font-size:12.5px">{{approveHint}}</div>
+          <div v-if="draft.status==='approved'" class="actions"><button class="btn pr" @click="openOrder(draft.orderId)">Open order {{draft.orderId}} and reply</button></div>
+        </div>
+      </template>
+    </section>
+    <section v-else class="panel"><div class="empty">Choose an email on the left.</div></section>
+  </div>
+
+  <!-- RUNS -->
+  <template v-if="tab==='runs'">
+    <section class="panel">
+      <div class="tiles">
+        <div class="tile"><div class="v">{{runs.length}}</div><div class="l">Agent runs · {{tenant.name}}</div></div>
+        <div class="tile"><div class="v">{{fmtUsd(sum(runs,'cost'))}}</div><div class="l">Total model cost</div></div>
+        <div class="tile"><div class="v">{{fmtUsd(costPerOrder)}}</div><div class="l">Model cost per approved order</div></div>
+        <div class="tile" v-for="p in PROVIDERS" :key="p.id"><div class="v">{{fmtUsd(avg(runs.filter(r=>r.provider===p.id),'cost'))}}</div><div class="l">Avg per run · {{p.name}}</div></div>
+      </div>
+    </section>
+    <div class="split">
+      <section class="panel">
+        <div class="ph"><h2>Runs</h2></div>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Run</th><th>Model</th><th class="num">Cost</th><th class="num">Time</th></tr></thead>
+          <tbody>
+            <tr v-for="r in runsDesc" :key="r.id" class="click" :class="{sel:r.id===selRunId}" @click="selRunId=r.id">
+              <td><b>{{r.id}}</b><div class="mute" style="font-size:12.5px">{{msgById(r.msgId).fromName}}</div></td>
+              <td>{{providerName(r.provider)}}<div><span :class="'pill '+runPill(r).cls">{{runPill(r).text}}</span></div></td>
+              <td class="num">{{fmtUsd(r.cost)}}</td><td class="num">{{fmtSec(r.latency)}}</td>
+            </tr>
+          </tbody>
+        </table></div>
+        <div v-if="!runs.length" class="empty">No runs yet for this tenant.</div>
+      </section>
+      <section v-if="run" class="panel">
+        <div class="ph"><h2>Run {{run.id}}</h2><span :class="'pill '+runPill(run).cls">{{runPill(run).text}}</span><span class="spacer"></span>
+          <button class="link" style="font-size:12.5px" @click="openMsg(run.msgId)">Open email</button></div>
+        <div class="tiles" style="border-bottom:1px solid var(--line)">
+          <div class="tile"><div class="v">{{fmtSec(run.latency)}}</div><div class="l">Time</div></div>
+          <div class="tile"><div class="v">{{fmtUsd(run.cost)}}</div><div class="l">{{fmtInt(run.tin)}} in ({{fmtInt(run.tcached)}} cached) · {{fmtInt(run.tout)}} out</div></div>
+          <div class="tile"><div class="v">{{run.steps.length}}</div><div class="l">Steps · limit 12 steps, $0.10</div></div>
+        </div>
+        <div class="pb" style="display:grid;gap:12px;border-bottom:1px solid var(--line)">
+          <div class="label">Tools this agent can call</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <span v-for="t in TOOLS" :key="t.name" :class="'pill '+(t.level==='read'?'p-n':t.level==='propose'?'p-acc':'p-bad')" :style="t.level==='write'?'opacity:.75':''"><span class="mono">{{t.name}}</span> · {{t.level==='write'?'write, human only':t.level}}</span>
+          </div>
+          <div class="mute" style="font-size:12.5px">Write tools are never given to the model. They run only after a person approves the draft.</div>
+          <div v-if="canRerun(run)" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <label class="mute" for="rerun" style="font-size:13px">Run this email again with</label>
+            <select id="rerun" v-model="rerunWith" style="border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:var(--surface)"><option v-for="p in PROVIDERS" :value="p.id">{{p.name}}</option></select>
+            <button class="btn sm pr" @click="rerun(run)">Re-run</button>
+          </div>
+        </div>
+        <ol class="steps"><step-row v-for="s in run.steps" :key="s.seq" :s="s"></step-row></ol>
+        <div v-if="run.status==='running'" class="working"><span class="spin"></span>Running…</div>
+      </section>
+      <section v-else class="panel"><div class="empty">Choose a run to see each step, tool call, token count and cost.</div></section>
+    </div>
+  </template>
+
+  <!-- ORDERS -->
+  <div v-if="tab==='orders'" class="split">
+    <section class="panel">
+      <div class="ph"><h2>Orders</h2></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Order</th><th>Customer</th><th class="num">Total</th></tr></thead>
+        <tbody>
+          <tr v-for="o in ordersDesc" :key="o.id" class="click" :class="{sel:o.id===selOrderId}" @click="selOrderId=o.id">
+            <td><b>{{o.id}}</b><div><span :class="'pill '+(o.reply.status==='sent'?'p-ok':'p-warn')">{{o.reply.status==='sent'?'Reply sent':'Reply draft'}}</span></div></td>
+            <td>{{custById(o.customerId).name}}</td><td class="num">{{fmtEur(o.total)}}</td>
+          </tr>
+        </tbody>
+      </table></div>
+      <div v-if="!orders.length" class="empty">No orders yet. Approve a draft in the inbox and it appears here.</div>
+    </section>
+    <section v-if="order" class="panel">
+      <div class="ph"><h2>Order {{order.id}}</h2><span class="spacer"></span><span class="mute" style="font-size:12.5px">Approved by {{order.by}} · {{order.at}}</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Product</th><th class="num">Qty</th><th>Unit</th><th class="num">Total</th></tr></thead>
+        <tbody>
+          <tr v-for="l in order.lines" :key="l.sku"><td><b>{{l.sku}}</b><div class="mute" style="font-size:12.5px">{{prod(l.sku).name}}</div></td><td class="num">{{l.qty}}</td><td>{{prod(l.sku).unit}}</td><td class="num">{{fmtEur(l.total)}}</td></tr>
+          <tr><td colspan="3" class="num"><b>Total excl. VAT</b></td><td class="num"><b>{{fmtEur(order.total)}}</b></td></tr>
+        </tbody>
+      </table></div>
+      <div class="pb" style="display:grid;gap:10px">
+        <div class="label">Confirmation email drafted by the agent</div>
+        <div class="kv"><div>To</div><div>{{order.reply.to}}</div><div>Subject</div><div>{{order.reply.subject}}</div></div>
+        <textarea id="reply-body" v-model="order.reply.body" :disabled="order.reply.status==='sent'"></textarea>
+        <div class="actions">
+          <span v-if="order.reply.status==='sent'" class="pill p-ok">Sent (simulated)</span>
+          <button v-else class="btn pr" :disabled="role==='viewer'" @click="sendReply(order)">Send reply</button>
+        </div>
+      </div>
+    </section>
+    <section v-else class="panel"><div class="empty">Choose an order to see it and its reply.</div></section>
+  </div>
+
+  <!-- EVALS -->
+  <template v-if="tab==='evals'">
+    <section class="panel">
+      <div class="ph"><h2>Evals · {{tenant.name}}</h2><span class="pill p-ok">CI gate passed · SKU accuracy ≥ 90%</span><span class="spacer"></span><span class="mute" style="font-size:12.5px">Example figures for the prototype</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Model</th><th class="num">Cases</th><th>SKU accuracy</th><th class="num">Customer match</th><th class="num">Qty + unit</th><th class="num">Flags caught</th><th class="num">Cost / order</th><th class="num">Time p50 / p95</th></tr></thead>
+        <tbody>
+          <tr v-for="e in tenant.evals" :key="e.p">
+            <td><b>{{providerName(e.p)}}</b></td><td class="num">{{e.cases}}</td>
+            <td>{{e.sku}}%<div class="bar-h"><i :style="{width:e.sku+'%'}"></i></div></td>
+            <td class="num">{{e.cust}}%</td><td class="num">{{e.qty}}%</td><td class="num">{{e.flags}}%</td><td class="num">{{fmtUsd(e.cost)}}</td><td class="num">{{e.lat}}</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>Cases that failed</h2></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Case</th><th>Model</th><th>Expected</th><th>Got</th><th>Why</th></tr></thead>
+        <tbody><tr v-for="f in tenant.evalFails" :key="f.c"><td class="mono">{{f.c}}</td><td>{{f.p}}</td><td class="mono">{{f.exp}}</td><td class="mono">{{f.got}}</td><td>{{f.why}}</td></tr></tbody>
+      </table></div>
+    </section>
+  </template>
+</main>
+<footer class="wrap">Built by ASDAT · Inbox-to-Order prototype</footer>
+<div v-if="toast" class="toast" role="status">{{toast}}</div>
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
+<script>
+const { createApp, reactive, ref, computed, watch } = Vue;
+
+const PROVIDERS = [
+  { id:'claude', name:'Claude Sonnet', price:{in:3, out:15, cached:0.3}, speed:1.0, jitter:0 },
+  { id:'openai', name:'OpenAI GPT', price:{in:2.5, out:10, cached:1.25}, speed:0.85, jitter:-0.04 },
+];
+const LANGS = { en:'English', hr:'Croatian', de:'German' };
+const TOOLS = [
+  {name:'findCustomer',level:'read'},{name:'searchCatalog',level:'read'},{name:'checkStock',level:'read'},{name:'getPrice',level:'read'},
+  {name:'checkCredit',level:'read'},{name:'convertUnits',level:'read'},{name:'proposeDraftOrder',level:'propose'},
+  {name:'createOrder',level:'write'},{name:'sendReply',level:'write'},
+];
+
+const TENANTS = [
+ { id:'build', name:'NordBuild Materials', inbox:'orders@build.orders.asdat.dev', orderPrefix:'NB',
+   products:[
+    {sku:'CEM-II-AM-25',name:'Cement CEM II/A-M 42.5R, 25 kg bag',unit:'bag',price:6.90,stock:900},
+    {sku:'CEM-I-525-25',name:'Cement CEM I 52.5R, 25 kg bag',unit:'bag',price:8.40,stock:300},
+    {sku:'BLK-25-POR',name:'Porous clay block 25 cm · 60 pcs/pallet',unit:'pcs',price:2.35,stock:4000},
+    {sku:'BLK-30-POR',name:'Porous clay block 30 cm · 50 pcs/pallet',unit:'pcs',price:2.90,stock:1500},
+    {sku:'MESH-Q188',name:'Reinforcing mesh Q188, 6 × 2.15 m',unit:'pcs',price:38.50,stock:60},
+    {sku:'MESH-Q257',name:'Reinforcing mesh Q257, 6 × 2.15 m',unit:'pcs',price:52.00,stock:40},
+    {sku:'AGG-0-32',name:'Gravel 0–32 mm, sold by tonne',unit:'t',price:18.00,stock:400},
+    {sku:'AGG-0-16',name:'Gravel 0–16 mm, sold by tonne',unit:'t',price:19.50,stock:250},
+    {sku:'SAND-0-4',name:'Washed sand 0–4 mm, sold by tonne',unit:'t',price:21.00,stock:180},
+    {sku:'REBAR-B500-12',name:'Rebar B500B Ø12 mm, 12 m bars',unit:'t',price:780,stock:8},
+    {sku:'REBAR-B500-10',name:'Rebar B500B Ø10 mm, 12 m bars',unit:'t',price:795,stock:5},
+    {sku:'RMC-C25-30',name:'Ready-mix concrete C25/30, delivered',unit:'m³',price:98,stock:999},
+    {sku:'RMC-C30-37',name:'Ready-mix concrete C30/37, delivered',unit:'m³',price:106,stock:999},
+   ],
+   customers:[
+    {id:'KG-0142',name:'Kovač Gradnja d.o.o.',domain:'kovac-gradnja.hr',email:'ivana.kovac@kovac-gradnja.hr',limit:10000,balance:8920},
+    {id:'BH-0077',name:'Bauer Hochbau GmbH',domain:'bauer-hochbau.de',email:'einkauf@bauer-hochbau.de',limit:50000,balance:12400},
+    {id:'AH-0210',name:'Adriatic Homes Ltd',domain:'adriatichomes.com',email:'procurement@adriatichomes.com',limit:25000,balance:3100},
+    {id:'SM-0033',name:'Split Marina Works',domain:'splitmarina.hr',email:'nabava@splitmarina.hr',limit:15000,balance:0},
+   ],
+   messages:[
+    { id:'m-b1', state:'processed', fromName:'Kovač Gradnja d.o.o.', from:'ivana.kovac@kovac-gradnja.hr', lang:'hr', received:'2 min ago',
+      subject:'Narudžba – gradilište Ilica 242',
+      body:'Pozdrav,\n\nmolimo dostavu za gradilište Ilica 242 u četvrtak:\n- 40 vreća cementa CEM II 25kg\n- 2 palete blokova 25cm\n- armaturna mreža Q188, 15 kom\n- šljunak 0-32, 8 kubika\n\nHvala, Ivana Kovač',
+      attachment:{name:'narudzba_1127.pdf',note:'1 page · same items as the email'},
+      script:{customerId:'KG-0142',matchedBy:'matched by email domain',deliverTo:'Ilica 242, 10000 Zagreb (site)',date:'Thu 3 Dec 2026, 07:00–12:00',
+        lines:[
+         {text:'40 vreća cementa CEM II 25kg',qty:40,alts:[['CEM-II-AM-25',0.96],['CEM-I-525-25',0.58]]},
+         {text:'2 palete blokova 25cm',qty:120,alts:[['BLK-25-POR',0.88],['BLK-30-POR',0.52]],note:'2 pallets × 60 pcs = 120 pcs'},
+         {text:'armaturna mreža Q188, 15 kom',qty:15,alts:[['MESH-Q188',0.93],['MESH-Q257',0.61]]},
+         {text:'šljunak 0-32, 8 kubika',qty:13.6,alts:[['AGG-0-32',0.71],['AGG-0-16',0.44],['SAND-0-4',0.22]],conv:'Ordered 8 m³, sold by tonne. Converted 8 m³ × 1.7 t/m³ = 13.6 t.'},
+        ]}},
+    { id:'m-b2', state:'new', fromName:'Bauer Hochbau GmbH', from:'einkauf@bauer-hochbau.de', lang:'de', received:'18 min ago',
+      subject:'Bestellung KW 49 – Baustelle Ozaljska 93',
+      body:'Guten Tag,\n\nbitte liefern Sie am Freitag, 4.12., zur Baustelle Ozaljska 93, Zagreb:\n\n- 24 m³ Beton C25/30\n- 3 t Bewehrungsstahl Ø12\n- 20 Sack Zement\n\nMit freundlichen Grüßen\nThomas Bauer',
+      script:{customerId:'BH-0077',matchedBy:'matched by email domain',deliverTo:'Ozaljska 93, 10000 Zagreb (site)',date:'Fri 4 Dec 2026',
+        lines:[
+         {text:'24 m³ Beton C25/30',qty:24,alts:[['RMC-C25-30',0.97],['RMC-C30-37',0.55]]},
+         {text:'3 t Bewehrungsstahl Ø12',qty:3,alts:[['REBAR-B500-12',0.91],['REBAR-B500-10',0.63]],weak:true},
+         {text:'20 Sack Zement',qty:20,alts:[['CEM-II-AM-25',0.68],['CEM-I-525-25',0.62]],ask:'Cement type not given. Picked the most ordered type for this customer.'},
+        ]}},
+    { id:'m-b3', state:'new', fromName:'d.horvat1984@gmail.com', from:'d.horvat1984@gmail.com', lang:'en', received:'1 h ago',
+      subject:'need cement asap',
+      body:'hi, need 10 bags of cement delivered to Zadar, Put Bokanjca 12 tomorrow morning if possible. pay on delivery\nDario',
+      script:{customerId:null,deliverTo:'Put Bokanjca 12, 23000 Zadar',date:'Tomorrow morning (not confirmed)',
+        lines:[{text:'10 bags of cement',qty:10,alts:[['CEM-II-AM-25',0.74],['CEM-I-525-25',0.66]]}]}},
+   ],
+   samples:[
+    { id:'s-b1', hint:'PO as PDF, English, 2 items', fromName:'Adriatic Homes Ltd', from:'procurement@adriatichomes.com', lang:'en',
+      subject:'PO-2291 – Villa project Primošten',
+      body:'Hello,\n\nplease find our purchase order PO-2291 attached.\nDelivery to the Primošten site, Monday 7 Dec.\n\nKind regards,\nLaura Mikulić\nProcurement, Adriatic Homes',
+      attachment:{name:'PO-2291.pdf',note:'1 page · 6 pallets 30 cm blocks, 12 t washed sand'},
+      script:{customerId:'AH-0210',matchedBy:'matched by email domain',deliverTo:'Villa site, Primošten (from PDF)',date:'Mon 7 Dec 2026',
+        lines:[
+         {text:'6 pallets porous block 30cm (PDF line 1)',qty:300,alts:[['BLK-30-POR',0.92],['BLK-25-POR',0.57]],note:'6 pallets × 50 pcs = 300 pcs'},
+         {text:'12 t washed sand 0/4 (PDF line 2)',qty:12,alts:[['SAND-0-4',0.95],['AGG-0-16',0.31]]},
+        ]}},
+    { id:'s-b2', hint:'Croatian, rebar more than in stock', fromName:'Split Marina Works', from:'nabava@splitmarina.hr', lang:'hr',
+      subject:'Re: armatura za fazu 2',
+      body:'Poštovani,\n\nza fazu 2 trebamo 10 t armature fi 12 i 30 kom mreže Q257.\nDostava na Lučica 4, Split, sljedeći tjedan.\n\nLP, Ante',
+      script:{customerId:'SM-0033',matchedBy:'matched by email domain',deliverTo:'Lučica 4, 21000 Split',date:'Next week (no day given)',
+        lines:[
+         {text:'10 t armature fi 12',qty:10,alts:[['REBAR-B500-12',0.9],['REBAR-B500-10',0.6]]},
+         {text:'30 kom mreže Q257',qty:30,alts:[['MESH-Q257',0.95],['MESH-Q188',0.6]]},
+        ]}},
+   ],
+   evals:[
+    {p:'claude',cases:25,sku:95.2,cust:100,qty:93.8,flags:91,cost:0.011,lat:'4.6 / 7.9 s'},
+    {p:'openai',cases:25,sku:92.1,cust:100,qty:90.4,flags:86,cost:0.009,lat:'3.9 / 6.8 s'},
+   ],
+   evalFails:[
+    {c:'build-017-de-pdf',p:'OpenAI GPT',exp:'REBAR-B500-12 × 2 t',got:'REBAR-B500-10 × 2 t',why:'Bar diameter appears only in the PDF table header'},
+    {c:'build-021-hr',p:'both',exp:'flag: date in the past',got:'no flag',why:'"u petak" read as next Friday'},
+   ]},
+
+ { id:'office', name:'Officeline Supplies', inbox:'orders@office.orders.asdat.dev', orderPrefix:'OL',
+   products:[
+    {sku:'PAP-A4-80-BOX',name:'Copy paper A4 80 g white, box of 5 reams',unit:'box',price:21.90,stock:300},
+    {sku:'PAP-A4-80-RM',name:'Copy paper A4 80 g white, 1 ream (500 sheets)',unit:'ream',price:4.60,stock:900},
+    {sku:'PAP-A3-80-BOX',name:'Copy paper A3 80 g white, box of 5 reams',unit:'box',price:39.00,stock:60},
+    {sku:'TON-HP-59A',name:'HP 59A black toner (LaserJet Pro M404/M428)',unit:'pcs',price:89.00,stock:14},
+    {sku:'TON-HP-26A',name:'HP 26A black toner (LaserJet Pro M402/M426)',unit:'pcs',price:79.00,stock:0},
+    {sku:'TON-HP-59X',name:'HP 59X high-yield black toner',unit:'pcs',price:139.00,stock:6},
+    {sku:'PEN-BALL-BL50',name:'Ballpoint pen blue, box of 50',unit:'box',price:9.80,stock:120},
+    {sku:'PEN-GEL-BL12',name:'Gel pen blue, pack of 12',unit:'pack',price:7.40,stock:80},
+    {sku:'CHAIR-ERGO-2',name:'Ergonomic office chair, mesh back',unit:'pcs',price:189.00,stock:3},
+    {sku:'FILE-LEVER-A4',name:'Lever arch file A4, 80 mm, black',unit:'pcs',price:2.40,stock:500},
+   ],
+   customers:[
+    {id:'LL-0019',name:'Lumen Legal LLP',domain:'lumenlegal.com',email:'office@lumenlegal.com',limit:5000,balance:1200},
+    {id:'HC-0102',name:'Harbor Coworking',domain:'harborcowork.com',email:'ops@harborcowork.com',limit:2000,balance:1150},
+    {id:'BD-0044',name:'Brightway Dental',domain:'brightwaydental.de',email:'praxis@brightwaydental.de',limit:3000,balance:400},
+   ],
+   messages:[
+    { id:'m-o1', state:'processed', fromName:'Lumen Legal LLP', from:'office@lumenlegal.com', lang:'en', received:'5 min ago',
+      subject:'Monthly supplies – December',
+      body:'Hi team,\n\ncould you send our usual December order:\n- 20 boxes of A4 white 80g\n- the usual toner for our HP M404, x4\n- 2 boxes of blue biros\n\nThanks!\nSarah',
+      script:{customerId:'LL-0019',matchedBy:'matched by email domain',deliverTo:'Lumen Legal, 4th floor (default address)',date:'Next delivery run',
+        lines:[
+         {text:'20 boxes of A4 white 80g',qty:20,alts:[['PAP-A4-80-BOX',0.97],['PAP-A4-80-RM',0.71],['PAP-A3-80-BOX',0.4]]},
+         {text:'the usual toner for our HP M404, x4',qty:4,alts:[['TON-HP-59A',0.82],['TON-HP-59X',0.69]],note:'Picked from last 3 orders of this customer'},
+         {text:'2 boxes of blue biros',qty:2,alts:[['PEN-BALL-BL50',0.86],['PEN-GEL-BL12',0.55]]},
+        ]}},
+    { id:'m-o2', state:'new', fromName:'Harbor Coworking', from:'ops@harborcowork.com', lang:'en', received:'25 min ago',
+      subject:'Chairs + files for the new floor',
+      body:'Hello,\n\nwe are opening a new floor. Please send:\n5 ergonomic chairs\n40 lever arch files\n\nNeeded by Friday.\nTom (Ops)',
+      script:{customerId:'HC-0102',matchedBy:'matched by email domain',deliverTo:'Harbor Coworking, 2nd floor',date:'By Fri 4 Dec 2026',
+        lines:[
+         {text:'5 ergonomic chairs',qty:5,alts:[['CHAIR-ERGO-2',0.9]]},
+         {text:'40 lever arch files',qty:40,alts:[['FILE-LEVER-A4',0.94]]},
+        ]}},
+   ],
+   samples:[
+    { id:'s-o1', hint:'German, toner out of stock', fromName:'Brightway Dental', from:'praxis@brightwaydental.de', lang:'de',
+      subject:'Bestellung Büromaterial',
+      body:'Hallo,\n\nwir bräuchten bitte:\n10 Ries A4 Papier\n1x Toner HP 26A\n\nVielen Dank\nPraxis Dr. Weber',
+      script:{customerId:'BD-0044',matchedBy:'matched by email domain',deliverTo:'Brightway Dental reception',date:'Next delivery run',
+        lines:[
+         {text:'10 Ries A4 Papier',qty:10,alts:[['PAP-A4-80-RM',0.88],['PAP-A4-80-BOX',0.6]]},
+         {text:'1x Toner HP 26A',qty:1,alts:[['TON-HP-26A',0.98],['TON-HP-59A',0.35]]},
+        ]}},
+   ],
+   evals:[
+    {p:'claude',cases:22,sku:97.4,cust:100,qty:98.0,flags:94,cost:0.008,lat:'3.8 / 6.1 s'},
+    {p:'openai',cases:22,sku:96.1,cust:95.5,qty:97.2,flags:89,cost:0.006,lat:'3.2 / 5.4 s'},
+   ],
+   evalFails:[
+    {c:'office-009-en',p:'OpenAI GPT',exp:'customer OL-0031',got:'unknown customer',why:'Sent from a personal Gmail address'},
+    {c:'office-014-en',p:'both',exp:'TON-HP-59X',got:'TON-HP-59A',why:'"the big toner" meant high-yield'},
+   ]},
+];
+
+// ---------- store (one per tenant, never shared) ----------
+const store = reactive({});
+let seq = { run:7700, draft:1040, order:1000 };
+for (const t of TENANTS) {
+  store[t.id] = { messages: t.messages.map(m => ({...m, status:'new', draftId:null})), drafts:{}, runs:[], orders:[] };
+}
+const T = id => TENANTS.find(t => t.id === id);
+const P = id => PROVIDERS.find(p => p.id === id);
+
+function buildSteps(t, m, provider){
+  const p = P(provider); const s = m.script; const steps = [];
+  const cust = s.customerId ? t.customers.find(c => c.id === s.customerId) : null;
+  const tinX = 2600 + m.body.length * 2 + (m.attachment ? 1800 : 0);
+  steps.push({kind:'model',name:'extract',note:'email'+(m.attachment?' + PDF':'')+' → ExtractedOrder',
+    io:JSON.stringify({customerHint:cust?cust.name:m.from, lines:s.lines.length, language:m.lang, deliverTo:s.deliverTo}),
+    tin:tinX, tout:340, tcached:0, ms:Math.round((1500 + m.body.length*2) * p.speed)});
+  steps.push({kind:'validate',name:'validate',note:'zod ExtractedOrder',io:'valid',ms:3});
+  steps.push({kind:'tool',name:'findCustomer',io: cust ? `{"emailDomain":"${cust.domain}"} → ${cust.id} ${cust.name} (score 1.00)` : `{"email":"${m.from}"} → no match`, ms:12});
+  s.lines.forEach(l => steps.push({kind:'tool',name:'searchCatalog',note:'hybrid: full text + vectors',
+    io:`"${l.text}" → ` + l.alts.map(a => `${a[0]} (${adj(a[1],p,l).toFixed(2)})`).join(', '), ms:40 + Math.round(Math.random()*30)}));
+  s.lines.filter(l => l.conv || l.note).forEach(l => steps.push({kind:'tool',name:'convertUnits',io:l.conv || l.note,ms:4}));
+  steps.push({kind:'tool',name:'checkStock · getPrice · checkCredit',io:`${s.lines.length} lines checked against stock and ${cust?cust.id+' price list':'list prices'}`,ms:28});
+  steps.push({kind:'model',name:'proposeDraftOrder',note:`${s.lines.length} lines`,io:'draft proposed, flags computed for the rep',
+    tin:5200 + s.lines.length*400, tout:520 + s.lines.length*90, tcached: provider==='claude' ? 4100 : 3000, ms:Math.round(2100 * p.speed)});
+  steps.push({kind:'gate',name:'waiting for approval',note:'createOrder is not available to the agent',ms:0});
+  return steps;
+}
+function adj(score, p, line){ let v = score + p.jitter; if (p.id==='openai' && line.weak) v -= 0.12; return Math.max(0.05, Math.min(0.99, v)); }
+function stepCost(s, p){ if(!s.tin) return 0; return ((s.tin - s.tcached) * p.price.in + s.tcached * p.price.cached + s.tout * p.price.out) / 1e6; }
+
+function makeDraft(t, m, run){
+  const p = P(run.provider); const s = m.script;
+  const id = 'D-' + (++seq.draft);
+  store[t.id].drafts[id] = { id, msgId:m.id, runId:run.id, customerId:s.customerId, matchedBy:s.matchedBy, deliverTo:s.deliverTo, date:s.date, status:'awaiting', orderId:null,
+    lines: s.lines.map(l => {
+      const alts = l.alts.map(a => [a[0], adj(a[1], p, l)]).sort((a,b) => b[1]-a[1]);
+      return { text:l.text, qty:l.qty, alts, sku:alts[0][0], conv:l.conv||null, ask:l.ask||null, note:l.note||null, touched:false, convOk:false };
+    })};
+  return id;
+}
+
+function startRun(t, m, provider, animate, done){
+  const run = reactive({ id:'R-' + (++seq.run), msgId:m.id, provider, steps:[], status:'running', tin:0, tout:0, tcached:0, cost:0, latency:0 });
+  store[t.id].runs.push(run);
+  const p = P(provider); const all = buildSteps(t, m, provider);
+  let i = 0;
+  const push = () => {
+    const s = all[i]; s.seq = i+1; s.cost = stepCost(s, p);
+    run.steps.push(s); run.tin += s.tin||0; run.tout += s.tout||0; run.tcached += s.tcached||0; run.cost += s.cost; run.latency += s.ms;
+    i++;
+    if (i < all.length) { animate ? setTimeout(push, Math.min(900, 250 + (s.ms||0)/4)) : push(); }
+    else { run.status = 'waiting'; done(run); }
+  };
+  push();
+  return run;
+}
+
+const StepRow = {
+  props:['s'],
+  template:`<li class="step">
+    <span :class="'dot d-'+s.kind">{{s.kind==='validate'?'✓':s.kind==='gate'?'II':s.kind==='write'?'W':s.seq}}</span>
+    <div style="min-width:0"><b>{{label}} · {{s.name}}</b> <span class="mute" v-if="s.note">{{s.note}}</span>
+      <div v-if="s.io" class="io mono">{{s.io}}</div></div>
+    <div class="meta"><template v-if="s.tin">{{(s.tin+s.tout).toLocaleString('en')}} tok · {{'$'+s.cost.toFixed(4)}}<br></template><template v-if="s.ms">{{s.ms.toLocaleString('en')}} ms</template></div>
+  </li>`,
+  computed:{ label(){ return {model:'model',tool:'tool',validate:'check',gate:'gate',write:'write'}[this.s.kind]; } }
+};
+
+createApp({
+  components:{ 'step-row': StepRow },
+  template:'#tpl',
+  setup(){
+    const tenantId = ref('build'), provider = ref('claude'), role = ref('rep'), tab = ref('inbox');
+    const selMsgId = ref('m-b1'), selRunId = ref(null), selOrderId = ref(null);
+    const menu = ref(false), confirming = ref(false), toast = ref(''), rerunWith = ref('openai');
+    let toastTimer;
+    const say = msg => { toast.value = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.value = '', 2800); };
+
+    // pre-process the "already processed" emails silently
+    for (const t of TENANTS) for (const m of store[t.id].messages) if (m.state === 'processed') {
+      startRun(t, m, 'claude', false, run => { m.draftId = makeDraft(t, m, run); m.status = 'review'; });
+    }
+
+    const tenant = computed(() => T(tenantId.value));
+    const S = computed(() => store[tenantId.value]);
+    const messages = computed(() => S.value.messages);
+    const msg = computed(() => messages.value.find(m => m.id === selMsgId.value));
+    const draft = computed(() => msg.value && msg.value.draftId ? S.value.drafts[msg.value.draftId] : null);
+    const runs = computed(() => S.value.runs);
+    const runsDesc = computed(() => [...runs.value].reverse());
+    const run = computed(() => runs.value.find(r => r.id === selRunId.value));
+    const orders = computed(() => S.value.orders);
+    const ordersDesc = computed(() => [...orders.value].reverse());
+    const order = computed(() => orders.value.find(o => o.id === selOrderId.value));
+    const currentRun = computed(() => msg.value ? [...runs.value].reverse().find(r => r.msgId === msg.value.id) : null);
+    const samplesLeft = computed(() => tenant.value.samples.filter(s => !messages.value.some(m => m.id === s.id)));
+    const reviewCount = computed(() => messages.value.filter(m => m.status === 'review').length);
+
+    watch(tenantId, () => {
+      const first = messages.value[0]; selMsgId.value = first ? first.id : null;
+      selRunId.value = runs.value.length ? runs.value[runs.value.length-1].id : null;
+      selOrderId.value = orders.value.length ? orders.value[orders.value.length-1].id : null;
+      confirming.value = false; menu.value = false;
+      say('Switched to ' + tenant.value.name + '. Its data is fully separate from the other tenant.');
+    });
+    watch(selMsgId, () => { confirming.value = false; });
+
+    const prod = sku => tenant.value.products.find(p => p.sku === sku);
+    const custById = id => tenant.value.customers.find(c => c.id === id) || {name:'—'};
+    const customer = computed(() => draft.value && draft.value.customerId ? custById(draft.value.customerId) : null);
+    const lineTotal = l => +(prod(l.sku).price * (Number(l.qty)||0)).toFixed(2);
+    const lineScore = l => (l.alts.find(a => a[0] === l.sku) || [0,0])[1];
+    const draftTotal = computed(() => draft.value ? draft.value.lines.reduce((s,l) => s + lineTotal(l), 0) : 0);
+    const locked = computed(() => !draft.value || draft.value.status !== 'awaiting' || role.value === 'viewer');
+
+    const flags = computed(() => {
+      const d = draft.value; if (!d) return [];
+      const out = [];
+      if (!d.customerId) out.push({key:'cust',kind:'Customer',sev:'bad',open:true,text:`${msg.value.from} is not a known customer. Choose the customer before approving, or reject the email.`});
+      d.lines.forEach((l,i) => {
+        const pr = prod(l.sku), sc = lineScore(l);
+        if (sc < 0.75 && !l.touched) out.push({key:'m'+i,kind:'Match',sev:'warn',open:true,line:l,text:`"${l.text}" matched to ${l.sku} with low confidence (${sc.toFixed(2)}).${l.ask?' '+l.ask:''} Pick another product in the table or keep this one.`,fix:()=>{l.touched=true},fixLabel:'Keep'});
+        if (l.conv && !l.convOk) out.push({key:'c'+i,kind:'Units',sev:'warn',open:true,line:l,text:l.conv+' Please confirm.',fix:()=>{l.convOk=true},fixLabel:'Confirm'});
+        if ((Number(l.qty)||0) > pr.stock) out.push({key:'s'+i,kind:'Stock',sev:'bad',open:true,line:l,text:`${l.sku}: ${l.qty} ${pr.unit} requested, ${pr.stock} in stock.${pr.stock>0?' Lower the quantity or approve as a back order.':' Out of stock.'}`});
+      });
+      if (customer.value) {
+        const after = customer.value.balance + draftTotal.value;
+        if (after > customer.value.limit) out.push({key:'cr',kind:'Credit',sev:'warn',open:true,text:`Order ${fmtEur(draftTotal.value)} + open balance ${fmtEur(customer.value.balance)} goes over the ${fmtEur(customer.value.limit)} limit by ${fmtEur(after - customer.value.limit)}.`});
+        else out.push({key:'cr',kind:'Credit',sev:'ok',text:`Within limit: ${fmtEur(customer.value.limit - after)} left after this order.`});
+      }
+      if (!d.lines.some(l => (Number(l.qty)||0) > prod(l.sku).stock)) out.push({key:'st',kind:'Stock',sev:'ok',text:`All ${d.lines.length} lines in stock.`});
+      return out;
+    });
+    const openFlags = computed(() => flags.value.filter(f => f.open));
+    const lineHasFlag = l => openFlags.value.some(f => f.line === l);
+    const canApprove = computed(() => draft.value && draft.value.status==='awaiting' && role.value==='rep' && !!draft.value.customerId && draft.value.lines.every(l => l.qty > 0));
+    const approveHint = computed(() => {
+      if (!draft.value || draft.value.status!=='awaiting') return '';
+      if (role.value==='viewer') return 'Viewers can look at drafts but cannot approve or edit them.';
+      if (!draft.value.customerId) return 'Choose a customer first.';
+      return '';
+    });
+
+    function process(m, prov){
+      const t = tenant.value;
+      if (m.draftId) { delete store[t.id].drafts[m.draftId]; m.draftId = null; }
+      m.status = 'processing'; confirming.value = false;
+      const r = startRun(t, m, prov, true, run => { m.draftId = makeDraft(t, m, run); m.status = 'review'; say(`Draft ready from ${m.fromName}`); });
+      selRunId.value = r.id;
+    }
+    function addSample(s){
+      menu.value = false;
+      const m = reactive({...s, received:'just now', status:'new', draftId:null});
+      S.value.messages.unshift(m); selMsgId.value = m.id; tab.value = 'inbox';
+      say(`Email from ${s.fromName} arrived`);
+      setTimeout(() => process(m, provider.value), 500);
+    }
+    function approve(){
+      const d = draft.value, t = tenant.value, m = msg.value, c = customer.value;
+      const id = t.orderPrefix + '-' + (++seq.order);
+      const lines = d.lines.map(l => ({sku:l.sku, qty:l.qty, total:lineTotal(l)}));
+      const reply = makeReply(m, c, id, lines);
+      S.value.orders.push({ id, draftId:d.id, customerId:c.id, lines, total:draftTotal.value, by:'Ana R.', at:'just now', reply:{to:m.from, subject:'Re: '+m.subject, body:reply, status:'draft'} });
+      d.status = 'approved'; d.orderId = id; m.status = 'approved'; c.balance = +(c.balance + draftTotal.value).toFixed(2);
+      const r = runs.value.find(x => x.id === d.runId);
+      if (r) {
+        r.steps.push({seq:r.steps.length+1,kind:'gate',name:'approved by Ana R. (sales rep)',note:'single-use approval token issued',ms:0});
+        r.steps.push({seq:r.steps.length+1,kind:'write',name:'createOrder',note:'run by the server after approval, not by the model',io:`order ${id} · ${lines.length} lines · ${fmtEur(draftTotal.value)}`,ms:22});
+        r.status = 'approved';
+      }
+      confirming.value = false; say(`Order ${id} created. Reply draft is ready.`);
+    }
+    function reject(){ draft.value.status = 'rejected'; msg.value.status = 'rejected'; const r = runs.value.find(x => x.id === draft.value.runId); if (r) r.status='rejected'; say('Draft rejected. Nothing was written.'); }
+    function sendReply(o){ o.reply.status = 'sent'; const r = runs.value.find(x => x.id === S.value.drafts[o.draftId].runId);
+      if (r) r.steps.push({seq:r.steps.length+1,kind:'write',name:'sendReply',note:'sent by Ana R.',io:`to ${o.reply.to}`,ms:35});
+      say('Reply sent (simulated, no email left this page)'); }
+    function makeReply(m, c, id, lines){
+      const list = lines.map(l => `- ${l.qty} ${prod(l.sku).unit} ${prod(l.sku).name}`).join('\n');
+      if (m.lang === 'hr') return `Poštovani,\n\nzahvaljujemo na narudžbi. Potvrđujemo nalog ${id}:\n${list}\n\nDostava: ${draft.value.deliverTo}, ${draft.value.date}.\n\nLijep pozdrav,\nAna R., ${tenant.value.name}`;
+      if (m.lang === 'de') return `Guten Tag,\n\nvielen Dank für Ihre Bestellung. Wir bestätigen Auftrag ${id}:\n${list}\n\nLieferung: ${draft.value.deliverTo}, ${draft.value.date}.\n\nMit freundlichen Grüßen\nAna R., ${tenant.value.name}`;
+      return `Hello,\n\nthank you for your order. We confirm order ${id}:\n${list}\n\nDelivery: ${draft.value.deliverTo}, ${draft.value.date}.\n\nBest regards,\nAna R., ${tenant.value.name}`;
+    }
+    const canRerun = r => { const m = msgById(r.msgId); return m && m.status === 'review' && r.status !== 'running'; };
+    function rerun(r){ const m = msgById(r.msgId); selMsgId.value = m.id; process(m, rerunWith.value); }
+
+    const msgById = id => messages.value.find(m => m.id === id) || {fromName:'—'};
+    const runById = id => runs.value.find(r => r.id === id) || {latency:0,cost:0,provider:'claude'};
+    const go = id => { tab.value = id; menu.value = false;
+      if (id==='runs' && !selRunId.value && runs.value.length) selRunId.value = runs.value[runs.value.length-1].id;
+      if (id==='orders' && !selOrderId.value && orders.value.length) selOrderId.value = orders.value[orders.value.length-1].id; };
+    const openRun = id => { selRunId.value = id; rerunWith.value = runById(id).provider==='claude'?'openai':'claude'; tab.value = 'runs'; };
+    const openMsg = id => { selMsgId.value = id; tab.value = 'inbox'; };
+    const pickMsg = id => { selMsgId.value = id;
+      if (window.innerWidth < 900) setTimeout(() => { const el = document.getElementById('detail'); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 50); };
+    const openOrder = id => { selOrderId.value = id; tab.value = 'orders'; };
+    watch(selRunId, id => { const r = runs.value.find(x => x.id===id); if (r) rerunWith.value = r.provider==='claude'?'openai':'claude'; });
+
+    const statusPill = m => ({
+      new:{cls:'p-n',text:'New'}, processing:{cls:'p-acc',text:'Agent working'},
+      review: (S.value.drafts[m.draftId] && !S.value.drafts[m.draftId].customerId) ? {cls:'p-bad',text:'Unknown customer'} : {cls:'p-warn',text:'Needs review'},
+      approved:{cls:'p-ok',text:'Approved'}, rejected:{cls:'p-n',text:'Rejected'} }[m.status]);
+    const runPill = r => ({running:{cls:'p-acc',text:'Running'},waiting:{cls:'p-warn',text:'Waiting for approval'},approved:{cls:'p-ok',text:'Approved'},rejected:{cls:'p-n',text:'Rejected'}}[r.status]);
+    const providerName = id => P(id).name;
+    const sum = (a,k) => a.reduce((s,x) => s + (x[k]||0), 0);
+    const avg = (a,k) => a.length ? sum(a,k)/a.length : 0;
+    const costPerOrder = computed(() => orders.value.length ? sum(runs.value,'cost')/orders.value.length : 0);
+
+    return { TENANTS, PROVIDERS, LANGS, TOOLS, tabs:[{id:'inbox',name:'Inbox'},{id:'orders',name:'Orders'},{id:'runs',name:'Runs & cost'},{id:'evals',name:'Evals'}],
+      tenantId, provider, role, tab, selMsgId, selRunId, selOrderId, menu, confirming, toast, rerunWith,
+      tenant, messages, msg, draft, runs, runsDesc, run, orders, ordersDesc, order, currentRun, samplesLeft, reviewCount,
+      prod, custById, customer, lineTotal, lineScore, draftTotal, locked, flags, openFlags, lineHasFlag, canApprove, approveHint,
+      process, addSample, approve, reject, sendReply, canRerun, rerun, msgById, runById, go, openRun, openMsg, openOrder, pickMsg,
+      statusPill, runPill, providerName, sum, avg, costPerOrder, fmtEur, fmtUsd, fmtSec, fmtInt };
+  }
+}).mount('#app');
+
+function fmtEur(v){ return new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(v||0); }
+function fmtUsd(v){ return '$' + (v||0).toFixed(v < 0.1 ? 4 : 2); }
+function fmtSec(ms){ return ((ms||0)/1000).toFixed(1) + ' s'; }
+function fmtInt(v){ return (v||0).toLocaleString('en'); }
+</script>
