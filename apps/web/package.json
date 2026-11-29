@@ -7,7 +7,8 @@
     "build": "vite build",
     "typecheck": "vue-tsc -p . --noEmit",
     "test": "vitest run",
-    "pact:consumer": "vitest run -c vitest.pact.config.ts"
+    "pact:consumer": "vitest run -c vitest.pact.config.ts",
+    "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
     "@ito/shared": "workspace:*",
@@ -15,6 +16,7 @@
     "vue-router": "^5.5.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@vitejs/plugin-vue": "^6.0.11",
     "@vue/test-utils": "2.4.6",
     "happy-dom": "^21.0.4",

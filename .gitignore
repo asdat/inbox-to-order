@@ -12,3 +12,7 @@ pacts/
 
 # Local eval runs; `bun run evals --publish` merges a run into the committed published.json.
 evals/reports/latest.*
+
+# Playwright
+test-results/
+playwright-report/
