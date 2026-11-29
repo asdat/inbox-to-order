@@ -11,6 +11,7 @@ import * as outbound from '../db/outbound';
 import * as products from '../db/products';
 import * as prices from '../db/prices';
 import * as runs from '../db/runs';
+import * as users from '../db/users';
 import * as spend from '../db/spend';
 import { fail } from '../http';
 import { validateDraft } from '../rules/validate-draft';
@@ -118,13 +119,15 @@ export const dashboardRoutes = new Hono<AppEnv>()
     const s = c.var.scope;
     const out: OrderDTO[] = [];
     for (const o of await orders.list(s)) {
-      const [cust, reply, draft] = await Promise.all([
+      const [cust, reply, draft, approver] = await Promise.all([
         customers.get(s, o.customerId),
         outbound.byOrder(s, o.id),
         drafts.get(s, o.draftId),
+        users.get(c.env.DB, o.approvedBy),
       ]);
       out.push({
         ...o,
+        approvedByName: approver?.name ?? null,
         messageId: draft?.messageId ?? null,
         customer: cust ? { id: cust.id, name: cust.name } : null,
         reply: reply

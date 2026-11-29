@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
+import * as orders from '../src/db/orders';
 import { scopeFor } from '../src/db/scope';
 import { storeInbound } from '../src/intake/store';
 import { applySeed } from '../src/seed/apply';
@@ -173,8 +174,28 @@ describe('dashboard routes', () => {
     expect(ps.every((p) => p.sku.startsWith('BM-'))).toBe(true);
   });
 
-  it('orders list includes the reply', async () => {
-    const res = (await (await call('/api/orders', { cookie: rep })).json()) as unknown[];
-    expect(Array.isArray(res)).toBe(true);
+  it('orders list names the approver, not just the user id', async () => {
+    const { id: draftId } = await makeDraft(s(), cementFor('cus_kg-0142'));
+    await orders
+      .insertStmt(s(), {
+        id: 'ord_named',
+        number: 'NB-9001',
+        draftId,
+        customerId: 'cus_kg-0142',
+        approvedBy: 'usr_build_rep',
+        approvedAt: '2026-11-29T10:00:00Z',
+        lines: [],
+        totalCents: 0,
+      })
+      .run();
+    const res = (await (await call('/api/orders', { cookie: rep })).json()) as {
+      id: string;
+      approvedBy: string;
+      approvedByName: string | null;
+    }[];
+    expect(res.find((o) => o.id === 'ord_named')).toMatchObject({
+      approvedBy: 'usr_build_rep',
+      approvedByName: 'Luka B.',
+    });
   });
 });

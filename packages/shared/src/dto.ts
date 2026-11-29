@@ -52,6 +52,7 @@ export interface OrderDTO {
   messageId: string | null;
   customer: { id: string; name: string } | null;
   approvedBy: string;
+  approvedByName: string | null;
   approvedAt: string;
   lines: DraftOrder['lines'];
   totalCents: number;
