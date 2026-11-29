@@ -5,7 +5,8 @@ import type { InboundInput } from './parse';
 export const MAX_PDF_BYTES = 5 * 1024 * 1024; // per PDF and summed over all PDFs
 export const MAX_PDF_PAGES = 20; // summed over all PDFs
 export const MAX_ATTACHMENTS = 5;
-export const MAX_TEXT_CHARS = 50_000;
+export const MAX_TEXT_CHARS = 50_000; // body + text attachments + subject, together
+export const MAX_SUBJECT_CHARS = 300;
 export const MAX_TEXT_ATTACHMENT_BYTES = 200 * 1024;
 const ALLOWED = new Set(['application/pdf', 'text/plain']);
 
@@ -14,7 +15,11 @@ export type LimitResult =
 
 /** Enforces intake limits. Attachments of other types are dropped (signatures, logos), not rejected. */
 export async function checkLimits(input: InboundInput): Promise<LimitResult> {
-  if (input.text.length > MAX_TEXT_CHARS) {
+  if (input.subject.length > MAX_SUBJECT_CHARS) {
+    return { ok: false, status: 413, reason: 'The subject is longer than 300 characters.' };
+  }
+  let textBudget = input.text.length + input.subject.length;
+  if (textBudget > MAX_TEXT_CHARS) {
     return { ok: false, status: 413, reason: 'The message text is longer than 50 000 characters.' };
   }
   const kept = input.attachments.filter((a) => ALLOWED.has(a.mediaType));
@@ -31,6 +36,14 @@ export async function checkLimits(input: InboundInput): Promise<LimitResult> {
     if (a.mediaType === 'text/plain') {
       if (a.bytes.byteLength > MAX_TEXT_ATTACHMENT_BYTES) {
         return { ok: false, status: 413, reason: `${a.filename} is larger than 200 KB.` };
+      }
+      textBudget += a.bytes.byteLength;
+      if (textBudget > MAX_TEXT_CHARS) {
+        return {
+          ok: false,
+          status: 413,
+          reason: 'The message text and text attachments are longer than 50 000 characters.',
+        };
       }
       continue;
     }

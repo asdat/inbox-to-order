@@ -44,3 +44,18 @@ describe('per-message limits', () => {
     ).toBe(true);
   });
 });
+
+describe('shared text budget', () => {
+  it('counts text attachments and the body against one 50 000 character budget', async () => {
+    const t = (n: number) => ({
+      filename: `t${n}.txt`,
+      mediaType: 'text/plain',
+      bytes: new Uint8Array(30_000).fill(0x61),
+    });
+    const r = await checkLimits({ ...base, text: 'x'.repeat(10_000), attachments: [t(1), t(2)] });
+    expect(r.ok).toBe(false);
+  });
+  it('caps the subject at 300 characters', async () => {
+    expect((await checkLimits({ ...base, subject: 's'.repeat(301) })).ok).toBe(false);
+  });
+});
