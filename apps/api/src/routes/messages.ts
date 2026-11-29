@@ -7,6 +7,14 @@ import * as messages from '../db/messages';
 import { fail } from '../http';
 import { startProcessing } from '../intake/store';
 
+const RERUNNABLE = [
+  'failed',
+  'not_an_order',
+  'awaiting_approval',
+  'budget_reached',
+  'rejected',
+] as const satisfies readonly string[];
+
 export const messageRoutes = new Hono<AppEnv>()
   .use('/messages/*', requireSession())
   .post('/messages/:id/rerun', requireRole('rep', 'admin'), async (c) => {
@@ -15,8 +23,10 @@ export const messageRoutes = new Hono<AppEnv>()
     const { success } = await c.env.RERUN_LIMIT.limit({ key: `rerun:${c.var.session.sub}` });
     if (!success) fail(429, 'Too many re-runs, try again in a minute');
     const msg = await messages.get(c.var.scope, c.req.param('id'));
-    if (!msg) fail(404, 'Message not found');
-    await messages.setStatus(c.var.scope, msg.id, 'received');
+    if (!msg || msg.purpose !== 'prod') fail(404, 'Message not found');
+    // Only finished, unapproved messages can be re-run; the check and the change are one statement.
+    if (!(await messages.transition(c.var.scope, msg.id, [...RERUNNABLE], 'received')))
+      fail(409, `A ${msg.status} message cannot be re-run`);
     await startProcessing(
       c.env,
       c.var.scope.tenantId,

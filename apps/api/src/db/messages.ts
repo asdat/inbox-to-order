@@ -99,3 +99,19 @@ export async function list(s: TenantScope, purpose: 'prod' | 'eval' = 'prod'): P
     .all<Row>();
   return results.map(map);
 }
+
+/** Atomically moves a message to `to` only from one of `from`. True when a row changed. */
+export async function transition(
+  s: TenantScope,
+  id: string,
+  from: MessageStatus[],
+  to: MessageStatus,
+): Promise<boolean> {
+  const r = await s.db
+    .prepare(
+      `UPDATE inbound_messages SET status = ? WHERE tenant_id = ? AND id = ? AND purpose = 'prod' AND status IN (SELECT value FROM json_each(?))`,
+    )
+    .bind(to, s.tenantId, id, JSON.stringify(from))
+    .run();
+  return r.meta.changes === 1;
+}
