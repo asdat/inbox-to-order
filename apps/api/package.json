@@ -6,7 +6,8 @@
     "dev": "wrangler dev",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "cf-typegen": "wrangler types --strict-vars false"
+    "cf-typegen": "wrangler types --strict-vars false",
+    "seed:local": "bun scripts/seed-local.ts"
   },
   "dependencies": {
     "@ito/shared": "workspace:*",
