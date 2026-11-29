@@ -43,7 +43,7 @@ describe('read tools', () => {
     expect(
       (
         await findCustomer.handler(
-          { email: 'd.horvat1984@gmail.com', name: null, customerNumber: null },
+          { email: 'demo.buyer.example@gmail.com', name: null, customerNumber: null },
           ctx('build'),
         )
       ).matches,

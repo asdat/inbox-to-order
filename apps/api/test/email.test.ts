@@ -50,7 +50,11 @@ describe('handleEmail', () => {
 
   it('rejects a sender outside a non-empty allowlist', async () => {
     const strict = { ...env, INTAKE_ALLOWLIST: 'someone@else.example, *@kovac-gradnja.example' };
-    const bad = fakeMessage(withId('<e3@x.example>'), 'build@orders.asdat.dev', 'd.horvat@gmail.com');
+    const bad = fakeMessage(
+      withId('<e3@x.example>'),
+      'build@orders.asdat.dev',
+      'stranger@not-allowed.example',
+    );
     await handleEmail(bad, strict, ctx);
     expect(bad.setReject).toHaveBeenCalledWith('Sender not allowed');
     const good = fakeMessage(withId('<e4@kovac-gradnja.example>'), 'build@orders.asdat.dev');
