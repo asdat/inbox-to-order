@@ -26,9 +26,12 @@ describe('demo protection', () => {
       return call('/api/intake', { method: 'POST', body: form, cookie: rep });
     };
     const codes: number[] = [];
-    for (let i = 0; i < 11; i++) codes.push((await upload()).status);
-    expect(codes.slice(0, 10).every((c) => c === 200)).toBe(true);
-    const last = await upload();
+    for (let i = 0; i < 10; i++) codes.push((await upload()).status);
+    expect(codes.every((c) => c === 200)).toBe(true);
+    // Fixed 60 s windows: if the calls cross a window edge, the 11th may still pass, so allow one
+    // more window (at most 10 more calls) before the limit must hit.
+    let last = await upload();
+    for (let i = 0; i < 10 && last.status === 200; i++) last = await upload();
     expect(last.status).toBe(429);
     expect(await last.json()).toEqual({ reason: 'Too many requests, try again in a minute' });
   });
