@@ -10,6 +10,7 @@ import { dashboardRoutes } from './routes/dashboard';
 import { draftRoutes } from './routes/drafts';
 import { intakeRoutes } from './routes/intake';
 import { messageRoutes } from './routes/messages';
+import { pactRoutes } from './routes/pact';
 
 export type AppVars = { session: SessionClaims; scope: TenantScope };
 export type AppEnv = { Bindings: Env; Variables: AppVars };
@@ -28,6 +29,7 @@ export function createApp() {
   app.route('/', adminRoutes);
   app.route('/', messageRoutes);
   app.route('/', draftRoutes);
+  app.route('/', pactRoutes);
   // Catch-all session guard: keep last.
   app.route('/', dashboardRoutes);
   return app;

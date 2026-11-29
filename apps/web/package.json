@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "vue-tsc -p . --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "pact:consumer": "vitest run -c vitest.pact.config.ts"
   },
   "dependencies": {
     "@ito/shared": "workspace:*",

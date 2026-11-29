@@ -20,6 +20,10 @@ export class ApiError extends Error {
   }
 }
 
+let base = '';
+/** Absolute origin for the API (contract tests); the app itself calls same-origin. */
+export const setApiBase = (origin: string) => (base = origin);
+
 /** Fired on every 401 so the router can send the user to /login. */
 export const unauthorized = new EventTarget();
 
@@ -30,7 +34,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     init.headers = { 'content-type': 'application/json' };
     init.body = JSON.stringify(body ?? {});
   }
-  const res = await fetch('/api' + path, init);
+  const res = await fetch(base + '/api' + path, init);
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     if (res.status === 401) unauthorized.dispatchEvent(new Event('401'));

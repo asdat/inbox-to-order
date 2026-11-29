@@ -6,5 +6,5 @@
     "jsx": "preserve",
     "resolveJsonModule": true
   },
-  "include": ["src", "test", "vite.config.ts"]
+  "include": ["src", "test", "pact", "vite.config.ts", "vitest.pact.config.ts"]
 }
