@@ -7,6 +7,7 @@ import type { Env } from './env';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { intakeRoutes } from './routes/intake';
+import { messageRoutes } from './routes/messages';
 
 export type AppVars = { session: SessionClaims; scope: TenantScope };
 export type AppEnv = { Bindings: Env; Variables: AppVars };
@@ -23,5 +24,6 @@ export function createApp() {
   app.route('/', authRoutes);
   app.route('/', intakeRoutes);
   app.route('/', adminRoutes);
+  app.route('/', messageRoutes);
   return app;
 }

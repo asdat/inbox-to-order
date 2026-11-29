@@ -18,6 +18,9 @@
     { "name": "INTAKE_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
     { "name": "RERUN_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
   ],
+  "workflows": [
+    { "name": "process-order", "binding": "PROCESS_ORDER", "class_name": "ProcessOrderWorkflow" },
+  ],
   "triggers": { "crons": ["0 3 * * *"] },
   "vars": { "DAILY_BUDGET_USD": "2", "INTAKE_ALLOWLIST": "", "LLM_FAKE": "0" },
 }

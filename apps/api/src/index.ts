@@ -1,6 +1,8 @@
 import { createApp } from './app';
 import type { Env } from './env';
 
+export { ProcessOrderWorkflow } from './pipeline/workflow';
+
 const app = createApp();
 
 export default {
