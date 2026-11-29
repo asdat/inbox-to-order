@@ -42,6 +42,6 @@ export async function parseEml(raw: ArrayBuffer | string): Promise<InboundInput>
 }
 
 export function safeName(name: string): string {
-  const cleaned = name.replace(/[^\w.\-]+/g, '_').replace(/^\.+/, '');
+  const cleaned = name.replace(/[^\w.-]+/g, '_').replace(/^\.+/, '');
   return cleaned.slice(0, 100) || 'file';
 }
