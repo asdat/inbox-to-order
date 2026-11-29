@@ -9,7 +9,10 @@
     "cf-typegen": "wrangler types --strict-vars false",
     "seed:local": "bun scripts/seed-local.ts",
     "capture-history": "bun scripts/capture-history.ts",
-    "pact:verify": "bun test-pact/verify.ts"
+    "pact:verify": "bun test-pact/verify.ts",
+    "check-deployable": "bun scripts/check-deployable.ts",
+    "deploy:staging": "bun run --cwd ../web build && wrangler d1 migrations apply DB --remote --env staging && wrangler deploy --env staging",
+    "deploy:production": "bun run check-deployable && bun run --cwd ../web build && wrangler d1 migrations apply DB --remote --env production && wrangler deploy --env production"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

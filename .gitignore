@@ -16,3 +16,6 @@ evals/reports/latest.*
 # Playwright
 test-results/
 playwright-report/
+
+# Locally generated deploy secrets (never commit)
+.secrets/
