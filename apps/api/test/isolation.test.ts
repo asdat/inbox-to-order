@@ -139,7 +139,7 @@ describe('tools in the office tenant never see build data', () => {
 });
 
 describe('API as an office user never reaches build data', () => {
-  const get = (p: string) => ({ method: 'GET', path: p });
+  const get = (p: string) => ({ method: 'GET', path: p, body: undefined as unknown });
   const post = (p: string, body: unknown = {}) => ({ method: 'POST', path: p, body });
   const cases = () => [
     get(`/api/messages/${B.messageId}`),

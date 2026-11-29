@@ -9,3 +9,6 @@ test-results/
 pacts/
 .superpowers/
 .DS_Store
+
+# Local eval runs; the published report is copied into the README (Task 26/31).
+evals/reports/

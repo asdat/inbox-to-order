@@ -1,0 +1,30 @@
+{
+  "id": "of-unknown-1",
+  "tenant": "office",
+  "sample": false,
+  "title": "Sunrise Bakery: sender with no account",
+  "tags": ["pr", "unknown", "en"],
+  "message": {
+    "from": "jana@sunrise-bakery.example",
+    "subject": "Paper and toner",
+    "text": "Hello,\n\nplease send 5 reams of A4 80g white paper and 1 HP 05A toner to our shop.\n\nJana\nSunrise Bakery",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": null,
+    "lines": [
+      {
+        "sku": "OF-PAP-A4-80-RM",
+        "qty": 5,
+        "unit": "ream"
+      },
+      {
+        "sku": "OF-TON-HP-05A",
+        "qty": 1,
+        "unit": "piece"
+      }
+    ],
+    "flags": ["unknown_customer"]
+  }
+}
