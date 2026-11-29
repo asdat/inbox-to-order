@@ -10,7 +10,8 @@
     "format": "prettier --write .",
     "typecheck": "bun run --filter '*' typecheck",
     "test": "bun run --filter '*' test",
-    "dev": "bun run --filter api dev"
+    "dev": "bun run --filter api dev",
+    "evals": "bun run --filter evals evals"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
@@ -22,6 +23,7 @@
   },
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "evals"
   ]
 }

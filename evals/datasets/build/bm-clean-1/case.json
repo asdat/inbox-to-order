@@ -1,0 +1,35 @@
+{
+  "id": "bm-clean-1",
+  "tenant": "build",
+  "sample": true,
+  "title": "Bauer Hochbau: site order in German",
+  "tags": ["pr", "clean", "de"],
+  "message": {
+    "from": "einkauf@bauer-hochbau.example",
+    "subject": "Bestellung KW 49 – Baustelle Ozaljska 93",
+    "text": "Guten Tag,\n\nbitte liefern Sie am Freitag zur Baustelle Ozaljska 93, Zagreb:\n\n- 24 m³ Beton C25/30\n- 3 t Bewehrungsstahl B500B Ø12, Stäbe 12 m\n- 20 Sack Zement CEM II/A-M 42,5R\n\nMit freundlichen Grüßen\nThomas Bauer",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_bh-0077",
+    "lines": [
+      {
+        "sku": "BM-RMC-C25-30",
+        "qty": 24,
+        "unit": "m3"
+      },
+      {
+        "sku": "BM-REBAR-B500-12",
+        "qty": 3,
+        "unit": "t"
+      },
+      {
+        "sku": "BM-CEM-II-AM-25",
+        "qty": 20,
+        "unit": "bag"
+      }
+    ],
+    "flags": []
+  }
+}

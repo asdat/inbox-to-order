@@ -1,0 +1,25 @@
+{
+  "id": "bm-unknown-1",
+  "tenant": "build",
+  "sample": false,
+  "title": "Unknown sender: cement asap",
+  "tags": ["pr", "unknown", "en"],
+  "message": {
+    "from": "dario@horvat-obrt.example",
+    "subject": "need cement asap",
+    "text": "hi, need 10 bags of CEM II/A-M 42.5R cement delivered to Zadar, Put Bokanjca 12 tomorrow morning if possible. pay on delivery\nDario",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": null,
+    "lines": [
+      {
+        "sku": "BM-CEM-II-AM-25",
+        "qty": 10,
+        "unit": "bag"
+      }
+    ],
+    "flags": ["unknown_customer"]
+  }
+}

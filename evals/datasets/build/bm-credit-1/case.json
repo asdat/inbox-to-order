@@ -1,0 +1,35 @@
+{
+  "id": "bm-credit-1",
+  "tenant": "build",
+  "sample": true,
+  "title": "Kovač Gradnja: order over the credit limit",
+  "tags": ["pr", "credit", "hr"],
+  "message": {
+    "from": "ivana.kovac@kovac-gradnja.example",
+    "subject": "Narudžba Sesvete",
+    "text": "Pozdrav,\n\nmolim za gradilište Sesvete:\n- 40 vreća cementa CEM II 42,5R 25kg\n- 2 palete poroznih blokova 25cm\n- armaturna mreža Q188, 25 kom\n\nHvala,\nIvana",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_kg-0142",
+    "lines": [
+      {
+        "sku": "BM-CEM-II-AM-25",
+        "qty": 40,
+        "unit": "bag"
+      },
+      {
+        "sku": "BM-BLK-25-POR",
+        "qty": 120,
+        "unit": "piece"
+      },
+      {
+        "sku": "BM-MESH-Q188",
+        "qty": 25,
+        "unit": "piece"
+      }
+    ],
+    "flags": ["credit_exceeded"]
+  }
+}

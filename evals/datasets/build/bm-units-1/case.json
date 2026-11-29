@@ -1,0 +1,30 @@
+{
+  "id": "bm-units-1",
+  "tenant": "build",
+  "sample": true,
+  "title": "Zelena Stanogradnja: m³ and pallets",
+  "tags": ["pr", "units", "hr"],
+  "message": {
+    "from": "ured@zelena-stan.example",
+    "subject": "Narudžba za gradilište Dugave",
+    "text": "Pozdrav,\n\ntrebamo 10 kubika šljunka 0-32 i 2 palete poroznih blokova 25 cm.\n\nHvala,\nMarija",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_zs-0018",
+    "lines": [
+      {
+        "sku": "BM-AGG-0-32",
+        "qty": 17.5,
+        "unit": "t"
+      },
+      {
+        "sku": "BM-BLK-25-POR",
+        "qty": 120,
+        "unit": "piece"
+      }
+    ],
+    "flags": []
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "of-pdf-1",
+  "tenant": "office",
+  "sample": true,
+  "title": "Harbor Coworking: order as a PDF",
+  "tags": ["pdf", "en"],
+  "message": {
+    "from": "ops@harborcowork.example",
+    "subject": "Order for the new floor",
+    "text": "Hello,\n\nwe are opening a new floor. Our order is in the attached PDF.\n\nTom (Ops)\nHarbor Coworking",
+    "attachments": [
+      {
+        "filename": "harbor-order-0412.pdf",
+        "pdfLines": [
+          "HARBOR COWORKING",
+          "Purchase order 0412",
+          "",
+          "Qty   Item",
+          "2     Ergonomic office chair, mesh back",
+          "40    Lever arch file A4, 80 mm, black",
+          "",
+          "Deliver to: Harbor Coworking, 3rd floor"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_hc-0102",
+    "lines": [
+      {
+        "sku": "OF-CHAIR-ERGO-2",
+        "qty": 2,
+        "unit": "piece"
+      },
+      {
+        "sku": "OF-FILE-LEVER-80-BK",
+        "qty": 40,
+        "unit": "piece"
+      }
+    ],
+    "flags": []
+  }
+}

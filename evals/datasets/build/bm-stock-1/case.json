@@ -1,0 +1,30 @@
+{
+  "id": "bm-stock-1",
+  "tenant": "build",
+  "sample": false,
+  "title": "Split Marina Works: rebar beyond stock",
+  "tags": ["pr", "stock", "hr"],
+  "message": {
+    "from": "nabava@splitmarina.example",
+    "subject": "Re: armatura za fazu 2",
+    "text": "Poštovani,\n\nza fazu 2 trebamo 10 t armature B500B fi 12 u šipkama i 30 kom mreže Q257.\nDostava na Lučica 4, Split, sljedeći tjedan.\n\nLP, Ante",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_sm-0033",
+    "lines": [
+      {
+        "sku": "BM-REBAR-B500-12",
+        "qty": 10,
+        "unit": "t"
+      },
+      {
+        "sku": "BM-MESH-Q257",
+        "qty": 30,
+        "unit": "piece"
+      }
+    ],
+    "flags": ["stock_short"]
+  }
+}

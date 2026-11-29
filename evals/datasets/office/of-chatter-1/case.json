@@ -1,0 +1,19 @@
+{
+  "id": "of-chatter-1",
+  "tenant": "office",
+  "sample": false,
+  "title": "Vela Travel: thank-you note, not an order",
+  "tags": ["pr", "not-order", "en"],
+  "message": {
+    "from": "team@velatravel.example",
+    "subject": "Thanks + invoice copy",
+    "text": "Hi,\n\nthanks for the quick delivery last week, everything arrived fine. Could you send us a copy of the October invoice for our accountant?\n\nBest,\nMia",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": false,
+    "customerId": "cus_vt-0128",
+    "lines": [],
+    "flags": []
+  }
+}
