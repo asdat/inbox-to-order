@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+prototype/
+docs/superpowers/
+**/worker-configuration.d.ts
+apps/api/src/samples/generated.ts
+evals/reports/
+bun.lock
