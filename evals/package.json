@@ -6,7 +6,8 @@
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "evals": "bun src/run.ts",
-    "samples": "bun src/gen-samples.ts"
+    "samples": "bun src/gen-samples.ts",
+    "readme": "bun src/readme-table.ts"
   },
   "dependencies": {
     "@ito/shared": "workspace:*",

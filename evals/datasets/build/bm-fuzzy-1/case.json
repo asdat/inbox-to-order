@@ -1,0 +1,30 @@
+{
+  "id": "bm-fuzzy-1",
+  "tenant": "build",
+  "sample": false,
+  "title": "Split Marina Works: loosely worded order",
+  "tags": ["fuzzy", "en"],
+  "message": {
+    "from": "nabava@splitmarina.example",
+    "subject": "stuff for the slipway",
+    "text": "hey, send the fine sand, 10 tonnes, and a couple of pallets of the adhesive for aerated blocks. Ante",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_sm-0033",
+    "lines": [
+      {
+        "sku": "BM-SAND-0-2",
+        "qty": 10,
+        "unit": "t"
+      },
+      {
+        "sku": "BM-MORT-AAC-25",
+        "qty": 96,
+        "unit": "bag"
+      }
+    ],
+    "flags": []
+  }
+}

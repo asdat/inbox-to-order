@@ -1,0 +1,35 @@
+{
+  "id": "of-fuzzy-3",
+  "tenant": "office",
+  "sample": false,
+  "title": "Lumen Legal: filing supplies",
+  "tags": ["fuzzy", "en"],
+  "message": {
+    "from": "office@lumenlegal.example",
+    "subject": "Filing",
+    "text": "Hi,\n\nthe filing room needs a box of the manila folders (the pack of 100), 30 of the cardboard archive boxes and two boxes of A4 laminating pouches.\n\nThanks, Sarah",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_ll-0019",
+    "lines": [
+      {
+        "sku": "OF-FOLD-A4-MAN",
+        "qty": 1,
+        "unit": "pack"
+      },
+      {
+        "sku": "OF-BOX-ARCH",
+        "qty": 30,
+        "unit": "piece"
+      },
+      {
+        "sku": "OF-LAMI-A4-100",
+        "qty": 2,
+        "unit": "box"
+      }
+    ],
+    "flags": []
+  }
+}

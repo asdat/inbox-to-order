@@ -1,3 +1,4 @@
+import type { ExtractedOrder } from '@ito/shared';
 import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { scopeFor } from '../src/db/scope';
@@ -14,6 +15,7 @@ interface Case {
     customerId: string | null;
     lines: { sku: string; qty: number; unit: string }[];
     flags: string[];
+    requestedDelivery?: string;
   };
 }
 const cases = Object.values(
@@ -25,9 +27,9 @@ beforeAll(async () => {
 });
 
 describe('eval dataset', () => {
-  it('has 6 cases per tenant and 5 pr cases per tenant', () => {
+  it('has 22 cases per tenant and 5 pr cases per tenant', () => {
     for (const t of ['office', 'build']) {
-      expect(cases.filter((c) => c.tenant === t)).toHaveLength(6);
+      expect(cases.filter((c) => c.tenant === t)).toHaveLength(22);
       expect(cases.filter((c) => c.tenant === t && c.tags.includes('pr'))).toHaveLength(5);
     }
   });
@@ -51,7 +53,12 @@ describe('eval dataset', () => {
           })),
           agentFlags: [],
         },
-        { extracted: null, today: '2026-11-29' },
+        {
+          extracted: c.expected.requestedDelivery
+            ? ({ requestedDelivery: c.expected.requestedDelivery } as ExtractedOrder)
+            : null,
+          today: '2026-11-29',
+        },
       );
       expect(out.lines.map((l) => l.sku)).toEqual(c.expected.lines.map((l) => l.sku));
       expect([...new Set(out.flags.map((f) => f.code))].sort()).toEqual([...c.expected.flags].sort());

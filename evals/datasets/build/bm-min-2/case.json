@@ -1,0 +1,25 @@
+{
+  "id": "bm-min-2",
+  "tenant": "build",
+  "sample": false,
+  "title": "Bauer Hochbau: loser Zement unter Mindestmenge",
+  "tags": ["min-qty", "de"],
+  "message": {
+    "from": "einkauf@bauer-hochbau.example",
+    "subject": "Silozement",
+    "text": "Guten Tag,\n\nbitte 3 t Zement CEM II/A-M 42,5R lose (Silo) liefern.\n\nThomas Bauer",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_bh-0077",
+    "lines": [
+      {
+        "sku": "BM-CEM-II-AM-BULK",
+        "qty": 3,
+        "unit": "t"
+      }
+    ],
+    "flags": ["below_min_qty"]
+  }
+}

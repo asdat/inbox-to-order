@@ -1,0 +1,25 @@
+{
+  "id": "bm-units-2",
+  "tenant": "build",
+  "sample": false,
+  "title": "Split Marina Works: gravel by volume",
+  "tags": ["units", "en"],
+  "message": {
+    "from": "nabava@splitmarina.example",
+    "subject": "Gravel",
+    "text": "Hi,\n\nwe need 6 cubic metres of washed gravel 4-8 mm.\n\nAnte",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_sm-0033",
+    "lines": [
+      {
+        "sku": "BM-AGG-4-8",
+        "qty": 9.3,
+        "unit": "t"
+      }
+    ],
+    "flags": []
+  }
+}

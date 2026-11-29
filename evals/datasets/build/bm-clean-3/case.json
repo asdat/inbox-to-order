@@ -1,0 +1,30 @@
+{
+  "id": "bm-clean-3",
+  "tenant": "build",
+  "sample": false,
+  "title": "Bauer Hochbau: Beton und Abstandhalter",
+  "tags": ["clean", "de"],
+  "message": {
+    "from": "einkauf@bauer-hochbau.example",
+    "subject": "Bestellung Decke 3. OG",
+    "text": "Guten Tag,\n\nwir bestellen 15 m³ Beton C30/37 und 4 Beutel Abstandhalter 40 mm.\n\nMit freundlichen Grüßen\nThomas Bauer",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_bh-0077",
+    "lines": [
+      {
+        "sku": "BM-RMC-C30-37",
+        "qty": 15,
+        "unit": "m3"
+      },
+      {
+        "sku": "BM-SPACER-40",
+        "qty": 4,
+        "unit": "bag"
+      }
+    ],
+    "flags": []
+  }
+}

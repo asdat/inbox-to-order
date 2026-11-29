@@ -1,0 +1,30 @@
+{
+  "id": "of-fuzzy-2",
+  "tenant": "office",
+  "sample": false,
+  "title": "Harbor Coworking: kitchen and post room",
+  "tags": ["fuzzy", "en"],
+  "message": {
+    "from": "ops@harborcowork.example",
+    "subject": "restock",
+    "text": "hi folks, we are out of coffee again :) 6 bags of the 1kg beans please, and a dozen rolls of the brown packing tape. ta, Tom",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_hc-0102",
+    "lines": [
+      {
+        "sku": "OF-COFFEE-1KG",
+        "qty": 6,
+        "unit": "piece"
+      },
+      {
+        "sku": "OF-TAPE-PACK",
+        "qty": 12,
+        "unit": "piece"
+      }
+    ],
+    "flags": []
+  }
+}
