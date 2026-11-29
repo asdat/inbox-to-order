@@ -33,6 +33,7 @@
   "env": {
     "production": {
       "name": "inbox-to-order",
+      "routes": [{ "pattern": "orders.asdat.dev", "custom_domain": true }],
       "d1_databases": [
         {
           "binding": "DB",
