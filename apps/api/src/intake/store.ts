@@ -89,11 +89,23 @@ export async function loadInbound(env: Env, s: TenantScope, messageId: string): 
   return { ...meta, attachments };
 }
 
-/** Starts the ProcessOrder workflow for a message. Wired in Task 16. */
+/**
+ * Starts the ProcessOrder workflow for a message. The instance id makes the first run idempotent
+ * (`<messageId>-0`); re-runs pass a fresh attempt key.
+ */
 export async function startProcessing(
-  _env: Env,
-  _tenantId: string,
-  _messageId: string,
-  _provider?: ProviderId,
-  _attempt = 0,
-): Promise<void> {}
+  env: Env,
+  tenantId: string,
+  messageId: string,
+  provider?: ProviderId,
+  attempt: number | string = 0,
+): Promise<void> {
+  try {
+    await env.PROCESS_ORDER.create({
+      id: `${messageId}-${attempt}`,
+      params: { tenantId, messageId, ...(provider ? { provider } : {}) },
+    });
+  } catch (e) {
+    if (!/already exists/i.test(String(e))) throw e;
+  }
+}
