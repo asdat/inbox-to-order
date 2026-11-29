@@ -89,6 +89,16 @@ describe('processMessage', () => {
     const id = await newMessage();
     useFake(happy());
     const first = await processMessage(fakeEnv, s(), id, { purpose: 'prod', retryDelayMs: 0 });
+    // A duplicate run on a finished message is a no-op: no model call, the first draft stays live.
+    const dup = useFake(happy());
+    const again = await processMessage(fakeEnv, s(), id, { purpose: 'prod', retryDelayMs: 0 });
+    expect(again).toEqual({ runId: null, draftId: null, status: 'awaiting_approval' });
+    expect(dup.calls.length).toBe(0);
+    expect(
+      (await drafts.listByMessage(s(), id)).filter((d) => d.status === 'awaiting_approval').map((d) => d.id),
+    ).toEqual([first.draftId]);
+    // A re-run (the route moves the message back to received) replaces it.
+    await messages.setStatus(s(), id, 'received');
     useFake(happy());
     const second = await processMessage(fakeEnv, s(), id, { purpose: 'prod', retryDelayMs: 0 });
     const all = await drafts.listByMessage(s(), id);
@@ -156,5 +166,17 @@ describe('processMessage', () => {
     });
     expect(asked).toBe('anthropic');
     expect((await runs.get(s(), out.runId!))!.provider).toBe('anthropic');
+  });
+});
+
+describe('processMessage claims the message', () => {
+  it('does nothing for a message approved meanwhile: no run, no draft, no model call', async () => {
+    const p = useFake(happy());
+    const id = await newMessage();
+    await messages.setStatus(s(), id, 'approved');
+    const out = await processMessage(fakeEnv, s(), id, { purpose: 'prod', retryDelayMs: 0 });
+    expect(out).toEqual({ runId: null, draftId: null, status: 'approved' });
+    expect(p.calls.length).toBe(0);
+    expect((await messages.get(s(), id))!.status).toBe('approved');
   });
 });

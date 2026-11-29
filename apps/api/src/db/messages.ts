@@ -119,3 +119,26 @@ export async function transition(
     .run();
   return r.meta.changes === 1;
 }
+
+/**
+ * Claims a message for a pipeline run: received → processing (processing again on a Workflow
+ * retry). False when anything else changed it meanwhile, such as an approval of its old draft.
+ */
+export async function claim(s: TenantScope, id: string): Promise<boolean> {
+  const r = await s.db
+    .prepare(
+      `UPDATE inbound_messages SET status = 'processing' WHERE tenant_id = ? AND id = ? AND status IN ('received', 'processing')`,
+    )
+    .bind(s.tenantId, id)
+    .run();
+  return r.meta.changes === 1;
+}
+
+/** Marks a message approved, only if the given order exists (for use inside the order batch). */
+export function approveIfOrderStmt(s: TenantScope, id: string, orderId: string): D1PreparedStatement {
+  return s.db
+    .prepare(
+      `UPDATE inbound_messages SET status = 'approved' WHERE tenant_id = ? AND id = ? AND EXISTS (SELECT 1 FROM orders WHERE tenant_id = ? AND id = ?)`,
+    )
+    .bind(s.tenantId, id, s.tenantId, orderId);
+}

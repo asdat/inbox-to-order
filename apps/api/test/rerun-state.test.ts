@@ -1,8 +1,10 @@
 import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
+import * as drafts from '../src/db/drafts';
 import * as messages from '../src/db/messages';
 import { newId, scopeFor } from '../src/db/scope';
 import { applySeed } from '../src/seed/apply';
+import { cementFor, makeDraft } from './draft-helpers';
 import { call, login } from './helpers';
 
 const s = () => scopeFor(env.DB, 'build');
@@ -59,4 +61,21 @@ describe('re-run state checks', () => {
       expect((await rerun(await messageWith(status))).status).toBe(202);
     });
   }
+});
+
+describe('re-run retires the open draft', () => {
+  it('supersedes the awaiting draft so the old one can no longer be approved', async () => {
+    const d = await makeDraft(s(), cementFor('cus_ah-0210'));
+    await messages.setStatus(s(), d.messageId, 'awaiting_approval');
+    const tok = await call(`/api/drafts/${d.id}/approval`, { method: 'POST', body: '{}', cookie: rep });
+    const { token } = (await tok.json()) as { token: string };
+    expect((await rerun(d.messageId)).status).toBe(202);
+    expect((await drafts.get(s(), d.id))!.status).toBe('superseded');
+    const res = await call(`/api/drafts/${d.id}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+      cookie: rep,
+    });
+    expect(res.status).toBe(409);
+  });
 });

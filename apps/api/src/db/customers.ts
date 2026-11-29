@@ -73,8 +73,16 @@ export async function list(s: TenantScope): Promise<Customer[]> {
     .all<Row>();
   return results.map(map);
 }
-export function addBalanceStmt(s: TenantScope, id: string, cents: number): D1PreparedStatement {
+/** Adds an order's total to the balance, only if that order exists (for the order batch). */
+export function addBalanceStmt(
+  s: TenantScope,
+  id: string,
+  cents: number,
+  orderId: string,
+): D1PreparedStatement {
   return s.db
-    .prepare('UPDATE customers SET balance_cents = balance_cents + ? WHERE tenant_id = ? AND id = ?')
-    .bind(cents, s.tenantId, id);
+    .prepare(
+      'UPDATE customers SET balance_cents = balance_cents + ?1 WHERE tenant_id = ?2 AND id = ?3 AND EXISTS (SELECT 1 FROM orders WHERE tenant_id = ?2 AND id = ?4)',
+    )
+    .bind(cents, s.tenantId, id, orderId);
 }

@@ -152,3 +152,27 @@ describe('approval gate', () => {
     expect(registry.getWriteTool('createOrder').level).toBe('write');
   });
 });
+
+describe('createOrder after the draft changed', () => {
+  it('writes no order, reply or balance when the draft was superseded after the gate check', async () => {
+    const d = await makeDraft(s(), cementFor('cus_ah-0210'));
+    const balance = () =>
+      count(
+        'SELECT balance_cents AS n FROM customers WHERE tenant_id = ? AND id = ?',
+        'build',
+        'cus_ah-0210',
+      );
+    const before = await balance();
+    await env.DB.prepare(`UPDATE draft_orders SET status = 'superseded' WHERE id = ?`).bind(d.id).run();
+    await expect(
+      registry
+        .getWriteTool('createOrder')
+        .handler(
+          { draftId: d.id, approvedBy: 'usr_build_rep' },
+          { scope: s(), env, runId: d.runId, userId: 'usr_build_rep' },
+        ),
+    ).rejects.toThrow(/no longer awaiting approval/);
+    expect(await count('SELECT COUNT(*) AS n FROM orders WHERE draft_id = ?', d.id)).toBe(0);
+    expect(await balance()).toBe(before);
+  });
+});
