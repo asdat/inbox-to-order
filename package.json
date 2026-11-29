@@ -11,11 +11,13 @@
     "typecheck": "bun run --filter '*' typecheck",
     "test": "bun run --filter '*' test",
     "dev": "bun run --filter api dev",
-    "evals": "bun run --filter evals evals"
+    "evals": "bun run --filter evals evals",
+    "build": "bun run --filter web build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
     "eslint": "^10.16.0",
+    "eslint-plugin-vue": "^10.12.1",
     "globals": "^16.0.0",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3",
