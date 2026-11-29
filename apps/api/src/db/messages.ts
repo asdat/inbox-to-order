@@ -14,6 +14,7 @@ export interface InboundMessage {
   purpose: 'prod' | 'eval';
   receivedAt: string;
   status: MessageStatus;
+  attachments: { filename: string; mediaType: string }[];
 }
 type Row = {
   id: string;
@@ -28,6 +29,7 @@ type Row = {
   purpose: 'prod' | 'eval';
   received_at: string;
   status: MessageStatus;
+  attachments: string;
 };
 const map = (r: Row): InboundMessage => ({
   id: r.id,
@@ -42,18 +44,19 @@ const map = (r: Row): InboundMessage => ({
   purpose: r.purpose,
   receivedAt: r.received_at,
   status: r.status,
+  attachments: JSON.parse(r.attachments || '[]') as InboundMessage['attachments'],
 });
 
 export type NewMessage = Pick<
   InboundMessage,
   'id' | 'source' | 'from' | 'subject' | 'bodyText' | 'r2Key' | 'messageIdHeader' | 'sampleId'
-> & { purpose?: 'prod' | 'eval' };
+> & { purpose?: 'prod' | 'eval'; attachments?: InboundMessage['attachments'] };
 
 export async function insert(s: TenantScope, m: NewMessage): Promise<void> {
   await s.db
     .prepare(
-      `INSERT INTO inbound_messages (id, tenant_id, source, from_addr, subject, body_text, r2_key, message_id_header, sample_id, purpose, received_at, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received')`,
+      `INSERT INTO inbound_messages (id, tenant_id, source, from_addr, subject, body_text, r2_key, message_id_header, sample_id, purpose, received_at, status, attachments)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', ?)`,
     )
     .bind(
       m.id,
@@ -67,6 +70,7 @@ export async function insert(s: TenantScope, m: NewMessage): Promise<void> {
       m.sampleId,
       m.purpose ?? 'prod',
       nowIso(),
+      JSON.stringify(m.attachments ?? []),
     )
     .run();
 }
