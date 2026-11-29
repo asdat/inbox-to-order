@@ -5,3 +5,4 @@ docs/superpowers/
 apps/api/src/samples/generated.ts
 evals/reports/
 bun.lock
+apps/api/src/demo/history.ts

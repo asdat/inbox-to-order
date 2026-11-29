@@ -11,6 +11,7 @@ export default tseslint.config(
       'prototype/**',
       '**/worker-configuration.d.ts',
       'apps/api/src/samples/generated.ts',
+      'apps/api/src/demo/history.ts',
       '**/node_modules/**',
     ],
   },

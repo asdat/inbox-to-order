@@ -7,7 +7,8 @@
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "cf-typegen": "wrangler types --strict-vars false",
-    "seed:local": "bun scripts/seed-local.ts"
+    "seed:local": "bun scripts/seed-local.ts",
+    "capture-history": "bun scripts/capture-history.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
