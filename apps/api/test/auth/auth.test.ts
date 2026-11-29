@@ -77,3 +77,32 @@ describe('auth', () => {
     expect(res.headers.get('set-cookie')).toMatch(/session=;|Max-Age=0/);
   });
 });
+
+describe('tenant binding hardening', () => {
+  it('rejects a session whose active tenant differs from its home tenant', async () => {
+    const { issue } = await import('../../src/auth/session');
+    const token = await issue(env.SESSION_SECRET, {
+      sub: 'usr_office_rep',
+      name: 'x',
+      role: 'admin',
+      tid: 'office',
+      act: 'build',
+    });
+    expect((await call('/api/me', { cookie: `session=${token}` })).status).toBe(401);
+  });
+  it('forbids a tenant-bound admin from switching tenants', async () => {
+    const { issue } = await import('../../src/auth/session');
+    const token = await issue(env.SESSION_SECRET, {
+      sub: 'x',
+      name: 'x',
+      role: 'admin',
+      tid: 'office',
+      act: 'office',
+    });
+    const res = await call('/api/session/tenant', {
+      ...json({ tenantId: 'build' }),
+      cookie: `session=${token}`,
+    });
+    expect(res.status).toBe(403);
+  });
+});

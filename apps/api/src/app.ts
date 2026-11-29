@@ -5,6 +5,7 @@ import type { SessionClaims } from './auth/session';
 import type { TenantScope } from './db/scope';
 import type { Env } from './env';
 import { authRoutes } from './routes/auth';
+import { intakeRoutes } from './routes/intake';
 
 export type AppVars = { session: SessionClaims; scope: TenantScope };
 export type AppEnv = { Bindings: Env; Variables: AppVars };
@@ -19,5 +20,6 @@ export function createApp() {
   app.use('*', requireJson());
   app.get('/health', (c) => c.json({ ok: true }));
   app.route('/', authRoutes);
+  app.route('/', intakeRoutes);
   return app;
 }
