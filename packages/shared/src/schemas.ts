@@ -144,3 +144,6 @@ export interface RunStep {
   latencyMs: number;
   error: string | null;
 }
+
+export const ProviderId = z.enum(['anthropic', 'openai']);
+export type ProviderId = z.infer<typeof ProviderId>;
