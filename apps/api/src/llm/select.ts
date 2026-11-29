@@ -1,5 +1,6 @@
 import type { Env } from '../env';
 import { createAnthropicProvider } from './anthropic';
+import { demoProvider } from './demo-provider';
 import { createOpenAIProvider } from './openai';
 import { LlmError, type LlmProvider, type ProviderId } from './types';
 
@@ -12,8 +13,7 @@ export function setFakeProvider(factory: ((id: ProviderId) => LlmProvider) | nul
 
 export function providerFor(env: Env, id: ProviderId): LlmProvider {
   if (env.LLM_FAKE === '1') {
-    if (!fake) throw new Error('LLM_FAKE=1 but no fake provider is registered');
-    return fake(id);
+    return fake ? fake(id) : demoProvider(id);
   }
   if (id === 'anthropic') {
     if (!env.ANTHROPIC_API_KEY) throw new LlmError('bad_request', 'ANTHROPIC_API_KEY is not set', false);

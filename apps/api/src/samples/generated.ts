@@ -3,6 +3,8 @@ export const GENERATED_SAMPLES: {
   id: string;
   tenantId: string;
   title: string;
+  language: string;
+  expected: { isOrder: boolean; customerId: string | null; lines: { sku: string; qty: number; unit: string }[] };
   input: {
     from: string;
     subject: string;
@@ -16,6 +18,28 @@ export const GENERATED_SAMPLES: {
     "id": "bm-clean-1",
     "tenantId": "build",
     "title": "Bauer Hochbau: site order in German",
+    "language": "de",
+    "expected": {
+      "isOrder": true,
+      "customerId": "cus_bh-0077",
+      "lines": [
+        {
+          "sku": "BM-RMC-C25-30",
+          "qty": 24,
+          "unit": "m3"
+        },
+        {
+          "sku": "BM-REBAR-B500-12",
+          "qty": 3,
+          "unit": "t"
+        },
+        {
+          "sku": "BM-CEM-II-AM-25",
+          "qty": 20,
+          "unit": "bag"
+        }
+      ]
+    },
     "input": {
       "from": "einkauf@bauer-hochbau.example",
       "subject": "Bestellung KW 49 – Baustelle Ozaljska 93",
@@ -29,6 +53,28 @@ export const GENERATED_SAMPLES: {
     "id": "bm-credit-1",
     "tenantId": "build",
     "title": "Kovač Gradnja: order over the credit limit",
+    "language": "hr",
+    "expected": {
+      "isOrder": true,
+      "customerId": "cus_kg-0142",
+      "lines": [
+        {
+          "sku": "BM-CEM-II-AM-25",
+          "qty": 40,
+          "unit": "bag"
+        },
+        {
+          "sku": "BM-BLK-25-POR",
+          "qty": 120,
+          "unit": "piece"
+        },
+        {
+          "sku": "BM-MESH-Q188",
+          "qty": 25,
+          "unit": "piece"
+        }
+      ]
+    },
     "input": {
       "from": "ivana.kovac@kovac-gradnja.example",
       "subject": "Narudžba Sesvete",
@@ -42,6 +88,23 @@ export const GENERATED_SAMPLES: {
     "id": "bm-pdf-1",
     "tenantId": "build",
     "title": "Adriatic Homes: purchase order as a PDF",
+    "language": "en",
+    "expected": {
+      "isOrder": true,
+      "customerId": "cus_ah-0210",
+      "lines": [
+        {
+          "sku": "BM-BLK-30-POR",
+          "qty": 300,
+          "unit": "piece"
+        },
+        {
+          "sku": "BM-SAND-0-4",
+          "qty": 12,
+          "unit": "t"
+        }
+      ]
+    },
     "input": {
       "from": "procurement@adriatichomes.example",
       "subject": "PO-2291 – Villa project Primošten",
@@ -61,6 +124,23 @@ export const GENERATED_SAMPLES: {
     "id": "bm-units-1",
     "tenantId": "build",
     "title": "Zelena Stanogradnja: m³ and pallets",
+    "language": "hr",
+    "expected": {
+      "isOrder": true,
+      "customerId": "cus_zs-0018",
+      "lines": [
+        {
+          "sku": "BM-AGG-0-32",
+          "qty": 17.5,
+          "unit": "t"
+        },
+        {
+          "sku": "BM-BLK-25-POR",
+          "qty": 120,
+          "unit": "piece"
+        }
+      ]
+    },
     "input": {
       "from": "ured@zelena-stan.example",
       "subject": "Narudžba za gradilište Dugave",
@@ -74,6 +154,28 @@ export const GENERATED_SAMPLES: {
     "id": "of-clean-1",
     "tenantId": "office",
     "title": "Lumen Legal: monthly supplies",
+    "language": "en",
+    "expected": {
+      "isOrder": true,
+      "customerId": "cus_ll-0019",
+      "lines": [
+        {
+          "sku": "OF-PAP-A4-80-BOX",
+          "qty": 20,
+          "unit": "box"
+        },
+        {
+          "sku": "OF-TON-HP-59A",
+          "qty": 4,
+          "unit": "piece"
+        },
+        {
+          "sku": "OF-PEN-BALL-BU50",
+          "qty": 2,
+          "unit": "box"
+        }
+      ]
+    },
     "input": {
       "from": "office@lumenlegal.example",
       "subject": "Monthly supplies – December",
@@ -87,6 +189,23 @@ export const GENERATED_SAMPLES: {
     "id": "of-pdf-1",
     "tenantId": "office",
     "title": "Harbor Coworking: order as a PDF",
+    "language": "en",
+    "expected": {
+      "isOrder": true,
+      "customerId": "cus_hc-0102",
+      "lines": [
+        {
+          "sku": "OF-CHAIR-ERGO-2",
+          "qty": 2,
+          "unit": "piece"
+        },
+        {
+          "sku": "OF-FILE-LEVER-80-BK",
+          "qty": 40,
+          "unit": "piece"
+        }
+      ]
+    },
     "input": {
       "from": "ops@harborcowork.example",
       "subject": "Order for the new floor",
@@ -106,6 +225,23 @@ export const GENERATED_SAMPLES: {
     "id": "of-stock-1",
     "tenantId": "office",
     "title": "Brightway Dental: toner out of stock",
+    "language": "de",
+    "expected": {
+      "isOrder": true,
+      "customerId": "cus_bd-0044",
+      "lines": [
+        {
+          "sku": "OF-PAP-A4-80-RM",
+          "qty": 10,
+          "unit": "ream"
+        },
+        {
+          "sku": "OF-TON-HP-26A",
+          "qty": 1,
+          "unit": "piece"
+        }
+      ]
+    },
     "input": {
       "from": "praxis@brightwaydental.example",
       "subject": "Bestellung Büromaterial",
