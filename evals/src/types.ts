@@ -10,6 +10,8 @@ export interface EvalDraft {
   customerId: string | null;
   lines: EvalLine[];
   flags: FlagCode[] | string[];
+  /** ISO date the email asks for, when it matters to the expected flags (date_past). */
+  requestedDelivery?: string;
 }
 export interface EvalCase {
   id: string;

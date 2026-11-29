@@ -1,0 +1,25 @@
+{
+  "id": "bm-de-1",
+  "tenant": "build",
+  "sample": false,
+  "title": "Bauer Hochbau: Zement",
+  "tags": ["de"],
+  "message": {
+    "from": "einkauf@bauer-hochbau.example",
+    "subject": "Zement",
+    "text": "Hallo,\n\nbitte 30 Sack Zement CEM I 52,5R liefern.\n\nGruß\nThomas Bauer",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_bh-0077",
+    "lines": [
+      {
+        "sku": "BM-CEM-I-525-25",
+        "qty": 30,
+        "unit": "bag"
+      }
+    ],
+    "flags": []
+  }
+}

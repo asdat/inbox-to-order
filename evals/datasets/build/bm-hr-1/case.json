@@ -1,0 +1,30 @@
+{
+  "id": "bm-hr-1",
+  "tenant": "build",
+  "sample": false,
+  "title": "Petrović: plinobeton",
+  "tags": ["hr"],
+  "message": {
+    "from": "marko@petrovic-reno.example",
+    "subject": "Narudžba",
+    "text": "Bok,\n\ntrebam 20 vreća ljepila za plinobeton i 120 komada plinobetonskih blokova 20 cm.\n\nMarko",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_pr-0091",
+    "lines": [
+      {
+        "sku": "BM-MORT-AAC-25",
+        "qty": 20,
+        "unit": "bag"
+      },
+      {
+        "sku": "BM-BLK-20-AAC",
+        "qty": 120,
+        "unit": "piece"
+      }
+    ],
+    "flags": []
+  }
+}

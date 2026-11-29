@@ -1,0 +1,30 @@
+{
+  "id": "of-stock-2",
+  "tenant": "office",
+  "sample": false,
+  "title": "Northwind: toner out of stock",
+  "tags": ["stock", "en"],
+  "message": {
+    "from": "admin@northwind-acc.example",
+    "subject": "Toner + till rolls",
+    "text": "Hello,\n\nplease send 6 HP 26A toners and 4 packs of 80 mm thermal till rolls.\n\nPetra",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_na-0311",
+    "lines": [
+      {
+        "sku": "OF-TON-HP-26A",
+        "qty": 6,
+        "unit": "piece"
+      },
+      {
+        "sku": "OF-ROLL-THERM-80",
+        "qty": 4,
+        "unit": "pack"
+      }
+    ],
+    "flags": ["stock_short"]
+  }
+}

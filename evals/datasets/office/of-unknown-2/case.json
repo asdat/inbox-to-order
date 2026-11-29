@@ -1,0 +1,25 @@
+{
+  "id": "of-unknown-2",
+  "tenant": "office",
+  "sample": false,
+  "title": "Greenleaf Café: sender with no account",
+  "tags": ["unknown", "en"],
+  "message": {
+    "from": "orders@greenleaf-cafe.example",
+    "subject": "Envelopes",
+    "text": "Hi, could we get 2 packs of white C4 self-seal envelopes (packs of 50)? Thanks, Greenleaf Café",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": null,
+    "lines": [
+      {
+        "sku": "OF-ENV-C4-WH-50",
+        "qty": 2,
+        "unit": "pack"
+      }
+    ],
+    "flags": ["unknown_customer"]
+  }
+}

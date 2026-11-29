@@ -1,0 +1,19 @@
+{
+  "id": "bm-chatter-1",
+  "tenant": "build",
+  "sample": false,
+  "title": "Split Marina Works: zahvala",
+  "tags": ["not-order", "hr"],
+  "message": {
+    "from": "nabava@splitmarina.example",
+    "subject": "Hvala",
+    "text": "Poštovani,\n\nhvala na brzoj dostavi prošli tjedan. Možete li nam poslati kopiju računa?\n\nLP, Ante",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": false,
+    "customerId": "cus_sm-0033",
+    "lines": [],
+    "flags": []
+  }
+}

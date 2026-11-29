@@ -1,0 +1,42 @@
+{
+  "id": "bm-pdf-2",
+  "tenant": "build",
+  "sample": false,
+  "title": "Bauer Hochbau: Bestellung als PDF",
+  "tags": ["pdf", "de"],
+  "message": {
+    "from": "einkauf@bauer-hochbau.example",
+    "subject": "Bestellung 4471",
+    "text": "Guten Tag,\n\nanbei unsere Bestellung 4471.\n\nThomas Bauer",
+    "attachments": [
+      {
+        "filename": "bestellung-4471.pdf",
+        "pdfLines": [
+          "BAUER HOCHBAU GMBH",
+          "Bestellung 4471",
+          "",
+          "Pos  Menge     Artikel",
+          "1    20 Stk    Baustahlmatte Q131, 6 x 2,15 m",
+          "2    10 Sack   Fliesenkleber C1T, 25 kg"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_bh-0077",
+    "lines": [
+      {
+        "sku": "BM-MESH-Q131",
+        "qty": 20,
+        "unit": "piece"
+      },
+      {
+        "sku": "BM-TILE-C1-25",
+        "qty": 10,
+        "unit": "bag"
+      }
+    ],
+    "flags": []
+  }
+}

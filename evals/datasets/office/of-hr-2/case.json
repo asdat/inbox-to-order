@@ -1,0 +1,30 @@
+{
+  "id": "of-hr-2",
+  "tenant": "office",
+  "sample": false,
+  "title": "Pinecrest School: spajalice",
+  "tags": ["hr"],
+  "message": {
+    "from": "bursar@pinecrest-school.example",
+    "subject": "Spajalice i klamerice",
+    "text": "Poštovani,\n\ntrebamo 10 kutija spajalica 24/6 i 3 stolne klamerice.\n\nLijep pozdrav",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_ps-0056",
+    "lines": [
+      {
+        "sku": "OF-STAP-24-6",
+        "qty": 10,
+        "unit": "box"
+      },
+      {
+        "sku": "OF-STAPLER-30",
+        "qty": 3,
+        "unit": "piece"
+      }
+    ],
+    "flags": []
+  }
+}

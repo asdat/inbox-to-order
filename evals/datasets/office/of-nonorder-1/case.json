@@ -1,0 +1,19 @@
+{
+  "id": "of-nonorder-1",
+  "tenant": "office",
+  "sample": false,
+  "title": "Northwind: price question",
+  "tags": ["not-order", "en"],
+  "message": {
+    "from": "admin@northwind-acc.example",
+    "subject": "Price question",
+    "text": "Hello,\n\nwhat would 20 HP 59A toners cost us? We are only comparing prices for now, please do not send anything.\n\nPetra",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": false,
+    "customerId": "cus_na-0311",
+    "lines": [],
+    "flags": []
+  }
+}

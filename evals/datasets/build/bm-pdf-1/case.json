@@ -7,7 +7,7 @@
   "message": {
     "from": "procurement@adriatichomes.example",
     "subject": "PO-2291 – Villa project Primošten",
-    "text": "Hello,\n\nplease find our purchase order PO-2291 attached.\nDelivery to the Primošten site, Monday 7 Dec.\n\nKind regards,\nLaura Mikulić\nProcurement, Adriatic Homes",
+    "text": "Hello,\n\nplease find our purchase order PO-2291 attached.\nDelivery to the Primošten site, Monday.\n\nKind regards,\nLaura Mikulić\nProcurement, Adriatic Homes",
     "attachments": [
       {
         "filename": "PO-2291.pdf",
@@ -20,7 +20,7 @@
           "1     6 pallets   Porous clay block 30 cm",
           "2     12 t        Washed sand 0/4",
           "",
-          "Delivery: Monday 7 Dec 2026, Primošten site"
+          "Delivery: next Monday, Primošten site"
         ]
       }
     ]

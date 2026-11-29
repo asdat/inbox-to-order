@@ -1,0 +1,30 @@
+{
+  "id": "bm-clean-2",
+  "tenant": "build",
+  "sample": false,
+  "title": "Adriatic Homes: adhesive and plaster",
+  "tags": ["clean", "en"],
+  "message": {
+    "from": "procurement@adriatichomes.example",
+    "subject": "Finishing materials",
+    "text": "Hello,\n\nplease deliver 40 bags of C1T tile adhesive and 60 bags of gypsum machine plaster to the Primošten site.\n\nLaura",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_ah-0210",
+    "lines": [
+      {
+        "sku": "BM-TILE-C1-25",
+        "qty": 40,
+        "unit": "bag"
+      },
+      {
+        "sku": "BM-PLAST-GYP-25",
+        "qty": 60,
+        "unit": "bag"
+      }
+    ],
+    "flags": []
+  }
+}

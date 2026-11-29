@@ -1,0 +1,25 @@
+{
+  "id": "of-credit-1",
+  "tenant": "office",
+  "sample": false,
+  "title": "Harbor Coworking: chairs over the credit limit",
+  "tags": ["credit", "en"],
+  "message": {
+    "from": "ops@harborcowork.example",
+    "subject": "Chairs for the new floor",
+    "text": "Hello,\n\nplease send 5 ergonomic mesh chairs with headrest.\n\nTom (Ops)",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_hc-0102",
+    "lines": [
+      {
+        "sku": "OF-CHAIR-ERGO-3",
+        "qty": 5,
+        "unit": "piece"
+      }
+    ],
+    "flags": ["credit_exceeded"]
+  }
+}

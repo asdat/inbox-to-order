@@ -1,0 +1,19 @@
+{
+  "id": "of-chatter-2",
+  "tenant": "office",
+  "sample": false,
+  "title": "Lumen Legal: address change",
+  "tags": ["not-order", "en"],
+  "message": {
+    "from": "office@lumenlegal.example",
+    "subject": "New delivery address",
+    "text": "Hi,\n\nfrom next month please deliver to our new office at 14 Harbour Street, 2nd floor. No order today.\n\nSarah",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": false,
+    "customerId": "cus_ll-0019",
+    "lines": [],
+    "flags": []
+  }
+}

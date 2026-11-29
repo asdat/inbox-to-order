@@ -1,0 +1,26 @@
+{
+  "id": "bm-date-1",
+  "tenant": "build",
+  "sample": false,
+  "title": "Zelena Stanogradnja: datum u prošlosti",
+  "tags": ["date", "hr"],
+  "message": {
+    "from": "ured@zelena-stan.example",
+    "subject": "Cement",
+    "text": "Pozdrav,\n\nmolimo 40 vreća cementa CEM II/A-M 42,5R za isporuku 3.11.2026.\n\nMarija",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_zs-0018",
+    "lines": [
+      {
+        "sku": "BM-CEM-II-AM-25",
+        "qty": 40,
+        "unit": "bag"
+      }
+    ],
+    "flags": ["date_past"],
+    "requestedDelivery": "2026-11-03"
+  }
+}

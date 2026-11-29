@@ -1,0 +1,25 @@
+{
+  "id": "bm-credit-2",
+  "tenant": "build",
+  "sample": false,
+  "title": "Petrović: concrete over the credit limit",
+  "tags": ["credit", "en"],
+  "message": {
+    "from": "marko@petrovic-reno.example",
+    "subject": "Foundation pour",
+    "text": "Hi,\n\nfor the foundation we need 35 m³ of C25/30 concrete.\n\nMarko",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_pr-0091",
+    "lines": [
+      {
+        "sku": "BM-RMC-C25-30",
+        "qty": 35,
+        "unit": "m3"
+      }
+    ],
+    "flags": ["credit_exceeded"]
+  }
+}

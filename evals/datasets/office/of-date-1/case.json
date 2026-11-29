@@ -1,0 +1,26 @@
+{
+  "id": "of-date-1",
+  "tenant": "office",
+  "sample": false,
+  "title": "Lumen Legal: delivery date in the past",
+  "tags": ["date", "en"],
+  "message": {
+    "from": "office@lumenlegal.example",
+    "subject": "Paper",
+    "text": "Hi,\n\nplease deliver 5 boxes of A4 80g white paper on 2 November 2026.\n\nSarah",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_ll-0019",
+    "lines": [
+      {
+        "sku": "OF-PAP-A4-80-BOX",
+        "qty": 5,
+        "unit": "box"
+      }
+    ],
+    "flags": ["date_past"],
+    "requestedDelivery": "2026-11-02"
+  }
+}
