@@ -118,7 +118,8 @@ export function createAnthropicProvider(apiKey: string, fetchImpl?: typeof fetch
         try {
           structured = JSON.parse(text);
         } catch {
-          throw new LlmError('malformed', 'Structured output was not valid JSON');
+          // The call was billed: return null with usage so the caller records the cost and retries.
+          structured = null;
         }
       }
       const u = res.usage;

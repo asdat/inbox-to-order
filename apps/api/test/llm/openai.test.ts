@@ -171,6 +171,16 @@ describe('OpenAI adapter', () => {
     expect(res.structured).toEqual({ isOrder: false });
   });
 
+  it('returns unparseable structured output as null, keeping the billed usage', async () => {
+    const res = await createOpenAIProvider('k', stubFetch(200, resp([text('not json')]))).generate({
+      ...req,
+      tools: undefined,
+      output: { name: 'x', schema: {} },
+    });
+    expect(res.structured).toBeNull();
+    expect(res.usage.outputTokens).toBe(50);
+  });
+
   it('maps incomplete max_output_tokens and refusals', async () => {
     const inc = await createOpenAIProvider(
       'k',

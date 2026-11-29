@@ -161,11 +161,15 @@ describe('Anthropic adapter', () => {
     expect(res.structured).toEqual({ isOrder: true });
   });
 
-  it('marks unparseable structured output as malformed', async () => {
-    const p = createAnthropicProvider('k', stubFetch(200, msg([{ type: 'text', text: 'not json' }])));
-    await expect(
-      p.generate({ ...req, tools: undefined, output: { name: 'x', schema: {} } }),
-    ).rejects.toMatchObject({ kind: 'malformed' });
+  it('returns unparseable or truncated structured output as null, keeping the billed usage', async () => {
+    const p = createAnthropicProvider(
+      'k',
+      stubFetch(200, msg([{ type: 'text', text: '{"isOrder": tr' }], 'max_tokens', { output_tokens: 4000 })),
+    );
+    const res = await p.generate({ ...req, tools: undefined, output: { name: 'x', schema: {} } });
+    expect(res.structured).toBeNull();
+    expect(res.stopReason).toBe('max_tokens');
+    expect(res.usage.outputTokens).toBe(4000);
   });
 
   it('maps refusal', async () => {
