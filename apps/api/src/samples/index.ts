@@ -5,7 +5,14 @@ export interface Sample {
   id: string;
   tenantId: string;
   title: string;
+  language: string;
   input: InboundInput;
+  /** The eval case's expected answer; the demo provider (LLM_FAKE=1) replays it. */
+  expected?: {
+    isOrder: boolean;
+    customerId: string | null;
+    lines: { sku: string; qty: number; unit: string }[];
+  };
 }
 
 export const SAMPLES: Sample[] = GENERATED_SAMPLES.map((s) => ({

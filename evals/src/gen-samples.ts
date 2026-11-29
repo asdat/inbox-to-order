@@ -10,6 +10,8 @@ for (const c of loadCases().filter((x) => x.sample)) {
     id: c.id,
     tenantId: c.tenant,
     title: c.title,
+    language: ['en', 'hr', 'de'].find((l) => c.tags.includes(l)) ?? 'en',
+    expected: { isOrder: c.expected.isOrder, customerId: c.expected.customerId, lines: c.expected.lines },
     input: { ...m, messageIdHeader: null, sampleId: c.id },
   });
 }
@@ -21,6 +23,8 @@ export const GENERATED_SAMPLES: {
   id: string;
   tenantId: string;
   title: string;
+  language: string;
+  expected: { isOrder: boolean; customerId: string | null; lines: { sku: string; qty: number; unit: string }[] };
   input: {
     from: string;
     subject: string;

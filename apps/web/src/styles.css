@@ -764,3 +764,57 @@ a {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.upload {
+  display: grid;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.upload input:not([type='file']) {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 10px;
+  background: var(--surface);
+}
+.upload textarea {
+  min-height: 100px;
+}
+.upload label {
+  font-size: 12.5px;
+}
+.rerun {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.rerun select {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: var(--surface);
+}
+a.att {
+  text-decoration: none;
+  color: inherit;
+}
+.step.err .name {
+  color: var(--bad);
+}
+.step.err .io.e {
+  background: var(--bad-soft);
+  border-color: var(--bad);
+  color: var(--bad);
+}
+.step summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--mute);
+}
