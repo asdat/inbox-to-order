@@ -54,6 +54,7 @@ export async function storeInbound(
       messageIdHeader: header,
       sampleId: input.sampleId,
       purpose,
+      attachments: input.attachments.map((a) => ({ filename: a.filename, mediaType: a.mediaType })),
     });
   } catch (e) {
     // Lost a race with an identical delivery: return the winner.

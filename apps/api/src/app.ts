@@ -6,6 +6,7 @@ import type { TenantScope } from './db/scope';
 import type { Env } from './env';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
+import { dashboardRoutes } from './routes/dashboard';
 import { draftRoutes } from './routes/drafts';
 import { intakeRoutes } from './routes/intake';
 import { messageRoutes } from './routes/messages';
@@ -27,5 +28,7 @@ export function createApp() {
   app.route('/', adminRoutes);
   app.route('/', messageRoutes);
   app.route('/', draftRoutes);
+  // Catch-all session guard: keep last.
+  app.route('/', dashboardRoutes);
   return app;
 }
