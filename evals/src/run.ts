@@ -1,8 +1,9 @@
-// bun run evals --target <url> [--tenant office|build] [--provider anthropic|openai] [--subset pr]
+// bun run evals --target <url> [--tenant office|build] [--provider anthropic|openai] [--subset pr] [--publish]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadCases, renderMessage } from './dataset';
+import { mergePublished, type Published } from './publish';
 import { toMarkdown, type CaseResult, type Report } from './report';
 import { aggregate, scoreCase, scoreFailure } from './score';
 import type { Aggregate, EvalCase } from './types';
@@ -14,6 +15,7 @@ const { values } = parseArgs({
     provider: { type: 'string' },
     subset: { type: 'string' },
     concurrency: { type: 'string', default: '3' },
+    publish: { type: 'boolean', default: false },
   },
 });
 const token = process.env.EVALS_TOKEN;
@@ -99,4 +101,15 @@ mkdirSync(join(root, 'reports'), { recursive: true });
 writeFileSync(join(root, 'reports', 'latest.json'), JSON.stringify(report, null, 2) + '\n');
 writeFileSync(join(root, 'reports', 'latest.md'), toMarkdown(report));
 console.log('\n' + toMarkdown(report));
+if (values.publish) {
+  const file = join(root, 'reports', 'published.json');
+  let current: Published = { runs: [] };
+  try {
+    current = JSON.parse(readFileSync(file, 'utf8')) as Published;
+  } catch {
+    // first publish
+  }
+  writeFileSync(file, JSON.stringify(mergePublished(current, report), null, 2) + '\n');
+  console.log(`Published to ${file}`);
+}
 if (belowThreshold.length) process.exit(1);

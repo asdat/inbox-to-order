@@ -21,7 +21,7 @@ const hasTokens = computed(() => props.step.tokensIn + props.step.tokensOut > 0)
     <div style="min-width: 0">
       <div>
         <b class="name mono">{{ step.name }}</b>
-        <span class="mute" style="font-size: 12.5px">{{ k.label }}</span>
+        <span class="mute kind">{{ k.label }}</span>
       </div>
       <pre v-if="step.error" class="io e mono">{{ step.error }}</pre>
       <details v-if="step.input !== null && step.input !== undefined">
