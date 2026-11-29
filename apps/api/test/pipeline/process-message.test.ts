@@ -180,3 +180,22 @@ describe('processMessage claims the message', () => {
     expect((await messages.get(s(), id))!.status).toBe('approved');
   });
 });
+
+describe('daily budget during a run', () => {
+  it('stops before the next model call once the budget is spent mid-run', async () => {
+    const p = useFake(happy());
+    const orig = p.generate.bind(p);
+    // Another run spends the rest of today's budget while this one extracts.
+    p.generate = async (r) => {
+      const res = await orig(r);
+      await spend.add(env.DB, spend.today(), 5);
+      return res;
+    };
+    const id = await newMessage();
+    const out = await processMessage(fakeEnv, s(), id, { purpose: 'prod', retryDelayMs: 0 });
+    expect(p.calls).toHaveLength(1);
+    expect(out.status).toBe('budget_reached');
+    expect((await messages.get(s(), id))!.status).toBe('budget_reached');
+    expect(await runs.get(s(), out.runId!)).toMatchObject({ status: 'failed' });
+  });
+});
