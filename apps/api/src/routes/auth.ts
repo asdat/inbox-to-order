@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono';
 import { deleteCookie, setCookie } from 'hono/cookie';
 import { z } from 'zod';
 import type { AppEnv } from '../app';
-import { requireRole, requireSession } from '../auth/middleware';
+import { requireSession, requireSuperAdmin } from '../auth/middleware';
 import { verifyPassword } from '../auth/password';
 import { issue, SESSION_COOKIE, SESSION_TTL_S, type SessionClaims } from '../auth/session';
 import * as tenants from '../db/tenants';
@@ -56,7 +56,7 @@ export const authRoutes = new Hono<AppEnv>()
       })),
     });
   })
-  .post('/session/tenant', requireSession(), requireRole('admin'), async (c) => {
+  .post('/session/tenant', requireSession(), requireSuperAdmin(), async (c) => {
     const body = z.object({ tenantId: z.string() }).safeParse(await c.req.json().catch(() => null));
     if (!body.success) fail(400, 'tenantId is required');
     if (!(await tenants.get(c.env.DB, body.data.tenantId))) fail(404, 'Unknown tenant');
