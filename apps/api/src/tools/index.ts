@@ -9,8 +9,12 @@ import {
   searchCatalog,
 } from './read';
 import { createRegistry } from './registry';
+import { createOrder, sendReply } from './write';
 
-/** The application's tool registry. Write tools are added in tools/write.ts and never reach the model. */
+/**
+ * The application's tool registry. The model only ever receives read and propose tools;
+ * createOrder and sendReply are registered so the gate can run them by name.
+ */
 export const registry = createRegistry([
   findCustomer,
   searchCatalog,
@@ -20,4 +24,6 @@ export const registry = createRegistry([
   checkCredit,
   convertUnits,
   proposeDraftOrder,
+  createOrder,
+  sendReply,
 ]);
