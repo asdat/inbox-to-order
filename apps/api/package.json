@@ -8,7 +8,8 @@
     "test": "vitest run",
     "cf-typegen": "wrangler types --strict-vars false",
     "seed:local": "bun scripts/seed-local.ts",
-    "capture-history": "bun scripts/capture-history.ts"
+    "capture-history": "bun scripts/capture-history.ts",
+    "pact:verify": "bun test-pact/verify.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
