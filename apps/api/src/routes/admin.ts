@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
 import type { AppEnv } from '../app';
-import { requireJson, requireSession, requireSuperAdmin } from '../auth/middleware';
+import { requireJson } from '../auth/middleware';
 import * as drafts from '../db/drafts';
 import * as runs from '../db/runs';
 import { scopeFor } from '../db/scope';
@@ -13,6 +13,7 @@ import { checkLimits } from '../intake/limits';
 import { safeName } from '../intake/parse';
 import { storeInbound } from '../intake/store';
 import { processMessage } from '../pipeline/process-message';
+import { resetDemo } from '../demo/reset';
 import { indexCatalog } from '../search/index-catalog';
 
 const EvalCaseBody = z.object({
@@ -33,8 +34,11 @@ async function sha256(s: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 }
 
-/** Bearer EVALS_TOKEN, compared over hashes so the comparison does not leak the token length. */
-const requireEvalsToken = () =>
+/**
+ * Operator routes (evals, reset, reindex) take Bearer EVALS_TOKEN, never a session: admin@demo is a
+ * public demo login. Compared over hashes so the comparison does not leak the token length.
+ */
+const requireOpsToken = () =>
   createMiddleware<AppEnv>(async (c, next) => {
     const expected = c.env.EVALS_TOKEN;
     const got = /^Bearer (.+)$/.exec(c.req.header('authorization') ?? '')?.[1];
@@ -45,12 +49,16 @@ const requireEvalsToken = () =>
   });
 
 export const adminRoutes = new Hono<AppEnv>()
-  .post('/admin/reindex', requireSession(), requireSuperAdmin(), async (c) => {
+  .post('/admin/reindex', requireOpsToken(), async (c) => {
     const indexed: Record<string, number> = {};
     for (const t of await tenants.list(c.env.DB)) indexed[t.id] = await indexCatalog(c.env, t.id);
     return c.json({ indexed });
   })
-  .post('/admin/evals/case', requireEvalsToken(), requireJson(), async (c) => {
+  .post('/admin/reset', requireOpsToken(), async (c) => {
+    await resetDemo(c.env);
+    return c.json({ ok: true });
+  })
+  .post('/admin/evals/case', requireOpsToken(), requireJson(), async (c) => {
     const parsed = EvalCaseBody.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) fail(400, 'Malformed eval case');
     const { caseId, tenant, provider, message } = parsed.data;
