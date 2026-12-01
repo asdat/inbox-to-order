@@ -28,6 +28,7 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
+      - run: bun run --filter web build
       - run: bun run --filter api seed:local
       - run: bun run pact:consumer
       - run: bun run pact:verify

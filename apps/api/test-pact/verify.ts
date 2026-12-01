@@ -25,6 +25,9 @@ const dev = spawn(
     stdio: ['ignore', 'pipe', 'pipe'],
   },
 );
+let devLog = '';
+dev.stdout.on('data', (b: Buffer) => (devLog += b));
+dev.stderr.on('data', (b: Buffer) => (devLog += b));
 const stop = () => dev.kill('SIGTERM');
 process.on('exit', stop);
 
@@ -39,7 +42,7 @@ async function ready() {
       return;
     await new Promise((r) => setTimeout(r, 1000));
   }
-  throw new Error('wrangler dev did not start');
+  throw new Error('wrangler dev did not start:\n' + devLog.slice(-2000));
 }
 
 let cookie = '';
