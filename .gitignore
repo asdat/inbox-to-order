@@ -19,3 +19,4 @@ playwright-report/
 
 # Locally generated deploy secrets (never commit)
 .secrets/
+.wrangler-go-live.log
