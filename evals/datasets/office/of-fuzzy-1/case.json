@@ -1,0 +1,35 @@
+{
+  "id": "of-fuzzy-1",
+  "tenant": "office",
+  "sample": false,
+  "title": "Vela Travel: loosely worded order",
+  "tags": ["pr", "fuzzy", "en"],
+  "message": {
+    "from": "team@velatravel.example",
+    "subject": "bits for the office",
+    "text": "hey,\n\ncan we get a couple of boxes of the big A3 paper (normal 80gsm), one standard toner for our HP M404 (not the XL one) and 2 boxes of black biros, the 12s.\n\ncheers\nMia @ Vela",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_vt-0128",
+    "lines": [
+      {
+        "sku": "OF-PAP-A3-80-BOX",
+        "qty": 2,
+        "unit": "box"
+      },
+      {
+        "sku": "OF-TON-HP-59A",
+        "qty": 1,
+        "unit": "piece"
+      },
+      {
+        "sku": "OF-PEN-BALL-BK12",
+        "qty": 2,
+        "unit": "box"
+      }
+    ],
+    "flags": []
+  }
+}

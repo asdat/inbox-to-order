@@ -1,0 +1,35 @@
+{
+  "id": "of-clean-2",
+  "tenant": "office",
+  "sample": false,
+  "title": "Northwind: envelopes and staples",
+  "tags": ["clean", "en"],
+  "message": {
+    "from": "admin@northwind-acc.example",
+    "subject": "Stationery order",
+    "text": "Hello,\n\nplease send:\n- 2 boxes of white DL envelopes (box of 500)\n- 10 boxes of 24/6 staples\n- 5 desktop staplers\n\nRegards,\nPetra\nNorthwind Accounting",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_na-0311",
+    "lines": [
+      {
+        "sku": "OF-ENV-DL-WH-500",
+        "qty": 2,
+        "unit": "box"
+      },
+      {
+        "sku": "OF-STAP-24-6",
+        "qty": 10,
+        "unit": "box"
+      },
+      {
+        "sku": "OF-STAPLER-30",
+        "qty": 5,
+        "unit": "piece"
+      }
+    ],
+    "flags": []
+  }
+}

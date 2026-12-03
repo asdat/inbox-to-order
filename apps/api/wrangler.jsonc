@@ -1,0 +1,84 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "inbox-to-order",
+  // Pinned so a wrangler login to another Cloudflare account can never deploy this project there.
+  "account_id": "6f45a47717bd2226c0f04e1a927012c2",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-29",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "inbox-to-order",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "inbox-to-order-files" }],
+  "ratelimits": [
+    { "name": "INTAKE_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RERUN_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+  ],
+  "workflows": [
+    { "name": "process-order", "binding": "PROCESS_ORDER", "class_name": "ProcessOrderWorkflow" },
+  ],
+  "triggers": { "crons": ["0 3 * * *"] },
+  "vars": { "DAILY_BUDGET_USD": "2", "INTAKE_ALLOWLIST": "", "LLM_FAKE": "0", "PACT_MODE": "0" },
+  // Top level = local dev and tests (no remote-only bindings). Deploy with --env production|staging.
+  "env": {
+    "production": {
+      "name": "inbox-to-order",
+      "routes": [{ "pattern": "orders.asdat.dev", "custom_domain": true }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "inbox-to-order",
+          "database_id": "452c5e8d-84be-4943-a9fe-af80a5f3f89f",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "inbox-to-order-files" }],
+      "vectorize": [{ "binding": "CATALOG", "index_name": "inbox-to-order-catalog" }],
+      "ai": { "binding": "AI" },
+      "ratelimits": [
+        { "name": "INTAKE_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RERUN_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+      ],
+      "workflows": [
+        { "name": "process-order", "binding": "PROCESS_ORDER", "class_name": "ProcessOrderWorkflow" },
+      ],
+      "triggers": { "crons": ["0 3 * * *"] },
+      "vars": { "DAILY_BUDGET_USD": "2", "INTAKE_ALLOWLIST": "", "LLM_FAKE": "0", "PACT_MODE": "0" },
+    },
+    "staging": {
+      "name": "inbox-to-order-staging",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "inbox-to-order-staging",
+          "database_id": "c24a08bf-a398-47f9-9ef7-d034c99e7673",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "inbox-to-order-files-staging" }],
+      "vectorize": [{ "binding": "CATALOG", "index_name": "inbox-to-order-catalog-staging" }],
+      "ai": { "binding": "AI" },
+      "ratelimits": [
+        { "name": "INTAKE_LIMIT", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RERUN_LIMIT", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } },
+      ],
+      "workflows": [
+        { "name": "process-order-staging", "binding": "PROCESS_ORDER", "class_name": "ProcessOrderWorkflow" },
+      ],
+      "triggers": { "crons": ["0 3 * * *"] },
+      "vars": { "DAILY_BUDGET_USD": "1", "INTAKE_ALLOWLIST": "", "LLM_FAKE": "0", "PACT_MODE": "0" },
+    },
+  },
+}

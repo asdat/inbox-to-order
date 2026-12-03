@@ -1,0 +1,35 @@
+{
+  "id": "of-clean-3",
+  "tenant": "office",
+  "sample": false,
+  "title": "Pinecrest School: classroom supplies",
+  "tags": ["clean", "en"],
+  "message": {
+    "from": "bursar@pinecrest-school.example",
+    "subject": "Classroom supplies for January",
+    "text": "Dear team,\n\nwe would like to order:\n40 packs of yellow sticky notes 76x76\n20 boxes of black whiteboard markers (boxes of 12)\n2 magnetic whiteboards 120 x 90 cm\n\nKind regards,\nMr Ellis, Bursar",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_ps-0056",
+    "lines": [
+      {
+        "sku": "OF-NOTE-76x76-YEL",
+        "qty": 40,
+        "unit": "pack"
+      },
+      {
+        "sku": "OF-PEN-WBM-BK12",
+        "qty": 20,
+        "unit": "box"
+      },
+      {
+        "sku": "OF-WB-120x90",
+        "qty": 2,
+        "unit": "piece"
+      }
+    ],
+    "flags": []
+  }
+}

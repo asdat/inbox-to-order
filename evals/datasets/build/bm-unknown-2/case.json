@@ -1,0 +1,25 @@
+{
+  "id": "bm-unknown-2",
+  "tenant": "build",
+  "sample": false,
+  "title": "Novi Dom: nepoznat pošiljatelj",
+  "tags": ["unknown", "hr"],
+  "message": {
+    "from": "info@novi-dom.example",
+    "subject": "Cement",
+    "text": "Poštovani,\n\nmolimo 50 vreća cementa CEM II/A-M 42,5R.\n\nNovi Dom",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": null,
+    "lines": [
+      {
+        "sku": "BM-CEM-II-AM-25",
+        "qty": 50,
+        "unit": "bag"
+      }
+    ],
+    "flags": ["unknown_customer"]
+  }
+}

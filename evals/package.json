@@ -1,0 +1,20 @@
+{
+  "name": "evals",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "evals": "bun src/run.ts",
+    "samples": "bun src/gen-samples.ts",
+    "readme": "bun src/readme-table.ts"
+  },
+  "dependencies": {
+    "@ito/shared": "workspace:*",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "@types/bun": "1.3.0",
+    "vitest": "^5.1.2"
+  }
+}

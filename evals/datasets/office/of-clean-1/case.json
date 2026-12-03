@@ -1,0 +1,35 @@
+{
+  "id": "of-clean-1",
+  "tenant": "office",
+  "sample": true,
+  "title": "Lumen Legal: monthly supplies",
+  "tags": ["pr", "clean", "en"],
+  "message": {
+    "from": "office@lumenlegal.example",
+    "subject": "Monthly supplies – December",
+    "text": "Hi team,\n\ncould you send our December order:\n- 20 boxes of A4 white 80g\n- 4x HP 59A toner\n- 2 boxes of blue biros (the boxes of 50)\n\nThanks!\nSarah\nLumen Legal LLP",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_ll-0019",
+    "lines": [
+      {
+        "sku": "OF-PAP-A4-80-BOX",
+        "qty": 20,
+        "unit": "box"
+      },
+      {
+        "sku": "OF-TON-HP-59A",
+        "qty": 4,
+        "unit": "piece"
+      },
+      {
+        "sku": "OF-PEN-BALL-BU50",
+        "qty": 2,
+        "unit": "box"
+      }
+    ],
+    "flags": []
+  }
+}

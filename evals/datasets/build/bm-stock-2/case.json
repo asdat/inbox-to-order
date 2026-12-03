@@ -1,0 +1,25 @@
+{
+  "id": "bm-stock-2",
+  "tenant": "build",
+  "sample": false,
+  "title": "Adriatic Homes: rebar beyond stock",
+  "tags": ["stock", "en"],
+  "message": {
+    "from": "procurement@adriatichomes.example",
+    "subject": "Rebar",
+    "text": "Hello,\n\nplease send 8 t of B500B rebar, 10 mm, in 12 m bars.\n\nLaura",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_ah-0210",
+    "lines": [
+      {
+        "sku": "BM-REBAR-B500-10",
+        "qty": 8,
+        "unit": "t"
+      }
+    ],
+    "flags": ["stock_short"]
+  }
+}

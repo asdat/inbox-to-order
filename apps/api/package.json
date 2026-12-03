@@ -1,0 +1,31 @@
+{
+  "name": "api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "cf-typegen": "wrangler types --strict-vars false",
+    "seed:local": "bun scripts/seed-local.ts",
+    "capture-history": "bun scripts/capture-history.ts",
+    "pact:verify": "bun test-pact/verify.ts",
+    "check-deployable": "bun scripts/check-deployable.ts",
+    "deploy:staging": "bun run --cwd ../web build && wrangler d1 migrations apply DB --remote --env staging && wrangler deploy --env staging",
+    "deploy:production": "bun run check-deployable && bun run --cwd ../web build && wrangler d1 migrations apply DB --remote --env production && wrangler deploy --env production"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@ito/shared": "workspace:*",
+    "hono": "^4.13.23",
+    "openai": "^7.65.0",
+    "pdf-lib": "^1.17.1",
+    "postal-mime": "^4.2.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.1",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
+  }
+}

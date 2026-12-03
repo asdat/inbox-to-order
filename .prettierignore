@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+prototype/
+docs/superpowers/
+**/worker-configuration.d.ts
+apps/api/src/samples/generated.ts
+evals/reports/
+bun.lock
+apps/api/src/demo/history.ts
+test-results/
+playwright-report/

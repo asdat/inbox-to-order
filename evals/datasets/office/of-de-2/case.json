@@ -1,0 +1,30 @@
+{
+  "id": "of-de-2",
+  "tenant": "office",
+  "sample": false,
+  "title": "Brightway Dental: Umschläge",
+  "tags": ["de"],
+  "message": {
+    "from": "praxis@brightwaydental.example",
+    "subject": "Nachbestellung Umschläge",
+    "text": "Hallo,\n\nwir benötigen 3 Kartons Briefumschläge C4 weiß, selbstklebend (500 Stück pro Karton) und 1 Schachtel Büroklammern 28 mm.\n\nDanke!\nPraxis Dr. Weber",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_bd-0044",
+    "lines": [
+      {
+        "sku": "OF-ENV-C4-WH-500",
+        "qty": 3,
+        "unit": "box"
+      },
+      {
+        "sku": "OF-CLIP-28",
+        "qty": 1,
+        "unit": "box"
+      }
+    ],
+    "flags": []
+  }
+}

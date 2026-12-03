@@ -1,0 +1,19 @@
+{
+  "id": "bm-nonorder-1",
+  "tenant": "build",
+  "sample": false,
+  "title": "Adriatic Homes: lead time question",
+  "tags": ["not-order", "en"],
+  "message": {
+    "from": "procurement@adriatichomes.example",
+    "subject": "Lead time",
+    "text": "Hello,\n\nwhat is your current lead time for porous blocks 30 cm, and what would 500 cost? Just a question, no order yet.\n\nLaura",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": false,
+    "customerId": "cus_ah-0210",
+    "lines": [],
+    "flags": []
+  }
+}

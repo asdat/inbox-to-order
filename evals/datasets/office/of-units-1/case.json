@@ -1,0 +1,25 @@
+{
+  "id": "of-units-1",
+  "tenant": "office",
+  "sample": false,
+  "title": "Vela Travel: paper by the sheet",
+  "tags": ["units", "en"],
+  "message": {
+    "from": "team@velatravel.example",
+    "subject": "paper",
+    "text": "Hi, please send 1000 sheets of A4 80g white copy paper. Mia",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_vt-0128",
+    "lines": [
+      {
+        "sku": "OF-PAP-A4-80-RM",
+        "qty": 2,
+        "unit": "ream"
+      }
+    ],
+    "flags": []
+  }
+}
