@@ -30,6 +30,9 @@ die() { printf '\033[31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 
 for cmd in bun gha security curl; do command -v "$cmd" >/dev/null || die "$cmd is not installed"; done
 gha auth status >/dev/null 2>&1 || die "gha is not logged in"
+ACCOUNT_ID=6f45a47717bd2226c0f04e1a927012c2
+(cd "$API" && bunx wrangler whoami 2>/dev/null | grep -q "$ACCOUNT_ID") \
+  || die "wrangler is not logged into the ASDAT Cloudflare account ($ACCOUNT_ID). Run: bunx wrangler login"
 
 step "Keys"
 read -rsp "Anthropic API key: " ANTHROPIC_API_KEY; echo

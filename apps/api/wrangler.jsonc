@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "inbox-to-order",
+  // Pinned so a wrangler login to another Cloudflare account can never deploy this project there.
+  "account_id": "6f45a47717bd2226c0f04e1a927012c2",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-29",
   "compatibility_flags": ["nodejs_compat"],
