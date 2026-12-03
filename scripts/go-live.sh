@@ -39,7 +39,7 @@ read -rsp "Anthropic API key: " ANTHROPIC_API_KEY; echo
 read -rsp "OpenAI API key: " OPENAI_API_KEY; echo
 [[ $ANTHROPIC_API_KEY == sk-ant-* ]] || die "That does not look like an Anthropic key (sk-ant-…)"
 [[ $OPENAI_API_KEY == sk-* ]] || die "That does not look like an OpenAI key (sk-…)"
-echo "Cloudflare API token for CI: press Enter to skip, then run 'bun scripts/cf-ci-token.ts' to create it."
+echo "Cloudflare API token for CI: press Enter to skip, then run ./scripts/cf-ci-token.sh to create it."
 read -rsp "Cloudflare API token (Enter to skip): " CF_TOKEN; echo
 
 curl -sf https://api.anthropic.com/v1/models -H "x-api-key: $ANTHROPIC_API_KEY" \
