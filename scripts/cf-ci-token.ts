@@ -1,4 +1,4 @@
-// bun scripts/cf-ci-token.ts [--repo asdat/inbox-to-order] [--zone asdat.dev] [--name inbox-to-order-github-actions]
+// bun scripts/cf-ci-token.ts [--repo asdat/inbox-to-order] [--zone-id <asdat.dev zone id>] [--name inbox-to-order-github-actions]
 //
 // Creates a scoped Cloudflare API token for GitHub Actions deploys and stores it straight in the
 // repo secret CLOUDFLARE_API_TOKEN. The token value is never printed or written to disk.
@@ -7,19 +7,16 @@
 // It needs a one-time "token admin" token (permission: User > API Tokens > Edit). On the first run
 // the script opens the Cloudflare page with that token pre-filled: click "Continue to summary",
 // "Create Token", copy it and paste it here. It is kept in the macOS Keychain for later runs.
-// Account and zone ids are looked up with the existing `wrangler login`.
+// It does not use the wrangler login, so it works whichever Cloudflare account wrangler is on.
 import { $ } from 'bun';
-import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const { values: opt } = parseArgs({
   options: {
     repo: { type: 'string', default: 'asdat/inbox-to-order' },
-    zone: { type: 'string', default: 'asdat.dev' },
     name: { type: 'string', default: 'inbox-to-order-github-actions' },
     'account-id': { type: 'string', default: '6f45a47717bd2226c0f04e1a927012c2' },
+    'zone-id': { type: 'string', default: '019f5e2d835cb7d578372acca350f8ad' },
   },
 });
 
@@ -87,16 +84,7 @@ async function adminToken(): Promise<string> {
   return token;
 }
 
-function wranglerToken(): string {
-  const file = join(homedir(), '.wrangler', 'config', 'default.toml');
-  const m = /^oauth_token\s*=\s*"([^"]+)"/m.exec(readFileSync(file, 'utf8'));
-  return m?.[1] ?? die('Run `bunx wrangler login` first');
-}
-
-// 1. Ids, via the wrangler login (refreshed by any wrangler call).
-await $`bunx wrangler whoami`.quiet().nothrow();
-const zones = await cf<{ id: string }[]>(wranglerToken(), `/zones?name=${opt.zone}`);
-const zoneId = zones[0]?.id ?? die(`Zone ${opt.zone} not found in the wrangler account`);
+const zoneId = opt['zone-id'];
 
 // 2. Permission group ids, by name.
 const admin = await adminToken();
