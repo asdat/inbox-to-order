@@ -237,14 +237,14 @@
 
 На `538943f`, Bun 1.4.4.
 
-| Команда | Результат |
-| --- | --- |
-| `bun run lint` | прошло (eslint и prettier) |
-| `bun run typecheck` | прошло, четыре пакета |
-| `bun run test` | прошло: shared 5, evals 16, web 13, api 261 |
-| `bun run pact:consumer` | 8 прошло |
-| `bun run pact:verify` | прошло, включая 409 на уже утверждённый черновик |
-| `bun run --filter web e2e` | 4 прошло за 9,2 с |
+| Команда                    | Результат                                        |
+| -------------------------- | ------------------------------------------------ |
+| `bun run lint`             | прошло (eslint и prettier)                       |
+| `bun run typecheck`        | прошло, четыре пакета                            |
+| `bun run test`             | прошло: shared 5, evals 16, web 13, api 261      |
+| `bun run pact:consumer`    | 8 прошло                                         |
+| `bun run pact:verify`      | прошло, включая 409 на уже утверждённый черновик |
+| `bun run --filter web e2e` | 4 прошло за 9,2 с                                |
 
 У api-тестов в логе предупреждение про невызванный `dispose()` у RPC-заглушки и битую sourcemap у `standardwebhooks`. На код выхода это не повлияло.
 
