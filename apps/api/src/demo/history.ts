@@ -705,7 +705,7 @@ export const HISTORY: HistoryEntry[] = [
           code: 'stock_short',
           severity: 'warn',
           lineIndex: 1,
-          reason: 'Only 0 piece of OF-TON-HP-26A in stock; 1 ordered.',
+          reason: 'OF-TON-HP-26A: 1 ordered, 0 in stock (sold per piece).',
           source: 'rules',
           acknowledged: false,
         },

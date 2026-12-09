@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppEnv } from '../app';
 import { requireRole, requireSession } from '../auth/middleware';
+import * as approvals from '../db/approvals';
 import * as customers from '../db/customers';
 import * as drafts from '../db/drafts';
 import * as messages from '../db/messages';
@@ -113,6 +114,8 @@ export const dashboardRoutes = new Hono<AppEnv>()
       { extracted: d.extracted, today: new Date().toISOString().slice(0, 10), acknowledged },
     );
     await drafts.update(s, d.id, v);
+    // ADR 0003: an approval covers the version the person saw, so any saved edit voids it.
+    await approvals.revokeForDraft(s, d.id, new Date().toISOString());
     return c.json(await draftDto(s, (await drafts.get(s, d.id))!));
   })
   .get('/orders', async (c) => {

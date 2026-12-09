@@ -15,6 +15,8 @@ import * as stock from '../db/stock';
 import { normaliseUnit } from './units';
 
 export const LOW_MATCH = 0.75;
+/** No real order line in either catalogue is near this; anything above is a typo. */
+export const MAX_LINE_QTY = 100_000;
 const COUNTABLE = new Set(['piece', 'bag', 'pallet', 'box', 'ream', 'pack']);
 
 export interface ValidateContext {
@@ -85,7 +87,7 @@ export async function validateDraft(
         i,
         `Quantity was given in ${l.unit}; ${product.sku} is sold per ${product.unit}. Check the quantity.`,
       );
-    if (!(l.qty > 0) || (COUNTABLE.has(salesUnit) && !Number.isInteger(l.qty))) {
+    if (!(l.qty > 0) || l.qty > MAX_LINE_QTY || (COUNTABLE.has(salesUnit) && !Number.isInteger(l.qty))) {
       flag('qty_invalid', i, `Quantity ${l.qty} ${product.unit} is not valid for ${product.sku}.`);
     }
     const unitPrice = customer
@@ -103,7 +105,7 @@ export async function validateDraft(
       flag(
         'stock_short',
         i,
-        `Only ${available} ${product.unit} of ${product.sku} in stock; ${l.qty} ordered.`,
+        `${product.sku}: ${l.qty} ordered, ${available} in stock (sold per ${product.unit}).`,
       );
     if (product.minQty > 0 && l.qty < product.minQty)
       flag('below_min_qty', i, `${product.sku} has a minimum of ${product.minQty} ${product.unit}.`);

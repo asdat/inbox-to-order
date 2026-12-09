@@ -27,3 +27,11 @@ export async function consume(
     .run();
   return r.meta.changes === 1;
 }
+
+/** Marks every unused token of a draft as used, so an edited draft needs a fresh approval. */
+export async function revokeForDraft(s: TenantScope, draftId: string, now: string): Promise<void> {
+  await s.db
+    .prepare('UPDATE approvals SET used_at = ? WHERE tenant_id = ? AND draft_id = ? AND used_at IS NULL')
+    .bind(now, s.tenantId, draftId)
+    .run();
+}
