@@ -8,3 +8,6 @@ bun.lock
 apps/api/src/demo/history.ts
 test-results/
 playwright-report/
+
+# Bot playtest reports land on main from outside this repo's tooling.
+docs/playtests
