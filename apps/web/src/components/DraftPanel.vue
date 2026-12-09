@@ -166,7 +166,7 @@ async function reject() {
             <LinePicker
               :sku="l.sku"
               :name="l.name"
-              :disabled="!editable || busy"
+              :disabled="!editable || busy || approving"
               :test-id="'sku-' + i"
               @pick="(p) => pickProduct(i, p)"
             />
@@ -180,10 +180,11 @@ async function reject() {
               class="q"
               type="number"
               min="0"
+              max="100000"
               step="any"
               :aria-label="'Quantity, line ' + (i + 1)"
               :data-test="'qty-' + i"
-              :disabled="!editable || busy"
+              :disabled="!editable || busy || approving"
               @change="changeQty(i)"
             />
           </td>

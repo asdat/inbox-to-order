@@ -9,6 +9,10 @@ import * as tenants from '../db/tenants';
 import * as users from '../db/users';
 import { fail } from '../http';
 
+/** The super-admin starts where the samples and the README start; the switcher reaches the rest. */
+const ADMIN_START_TENANT = 'office';
+const SIGNED_IN_COOKIE = 'signed_in';
+
 const Login = z.object({ email: z.string().min(1), password: z.string().min(1) });
 
 async function setSession(c: Context<AppEnv>, claims: Omit<SessionClaims, 'exp'>) {
@@ -20,6 +24,8 @@ async function setSession(c: Context<AppEnv>, claims: Omit<SessionClaims, 'exp'>
     path: '/',
     maxAge: SESSION_TTL_S,
   });
+  // Not a credential: lets the dashboard skip the /api/me probe (and its 401) for visitors.
+  setCookie(c, SIGNED_IN_COOKIE, '1', { secure: true, sameSite: 'Lax', path: '/', maxAge: SESSION_TTL_S });
 }
 
 export const authRoutes = new Hono<AppEnv>()
@@ -29,13 +35,15 @@ export const authRoutes = new Hono<AppEnv>()
     const user = await users.byEmail(c.env.DB, body.data.email);
     if (!user || !(await verifyPassword(body.data.password, user.passwordHash)))
       fail(401, 'Wrong email or password');
-    const act = user.tenantId ?? (await tenants.list(c.env.DB))[0]?.id;
+    const all = user.tenantId ? [] : await tenants.list(c.env.DB);
+    const act = user.tenantId ?? (all.find((t) => t.id === ADMIN_START_TENANT) ?? all[0])?.id;
     if (!act) fail(500, 'No tenants configured');
     await setSession(c, { sub: user.id, name: user.name, role: user.role, tid: user.tenantId, act });
     return c.json({ ok: true });
   })
   .post('/auth/logout', (c) => {
     deleteCookie(c, SESSION_COOKIE, { path: '/', secure: true });
+    deleteCookie(c, SIGNED_IN_COOKIE, { path: '/', secure: true });
     return c.json({ ok: true });
   })
   .get('/me', requireSession(), async (c) => {

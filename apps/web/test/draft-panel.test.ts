@@ -107,6 +107,17 @@ describe('DraftPanel', () => {
     expect(w.findAll('input').every((i) => i.attributes('disabled') !== undefined)).toBe(true);
   });
 
+  it('locks quantities while the approve dialog is open and caps them at 100,000', async () => {
+    vi.mocked(api.requestApproval).mockResolvedValue({ token: 't', expiresAt: '2026-11-29T10:10:00Z' });
+    const w = mount(DraftPanel, { props: { draft: draft([], lumen), canWrite: true } });
+    const qty = () => w.find('[data-test="qty-0"]');
+    expect(qty().attributes('max')).toBe('100000');
+    expect(qty().attributes('disabled')).toBeUndefined();
+    await approveButton(w).trigger('click');
+    await flushPromises();
+    expect(qty().attributes('disabled')).toBeDefined();
+  });
+
   it('changing a quantity sends every line back with the new qty', async () => {
     vi.mocked(api.patchDraft).mockResolvedValue(draft([], lumen));
     const w = mount(DraftPanel, { props: { draft: draft([], lumen), canWrite: true } });
