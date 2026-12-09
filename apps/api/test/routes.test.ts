@@ -115,6 +115,23 @@ describe('dashboard routes', () => {
     expect(again.totalCents).toBe(13_800);
   });
 
+  it('PATCH revokes approval tokens issued for the earlier version (ADR 0003)', async () => {
+    const d = await makeDraft(s(), cementFor('cus_ah-0210'));
+    const issued = await call(`/api/drafts/${d.id}/approval`, { method: 'POST', body: '{}', cookie: rep });
+    const { token } = (await issued.json()) as { token: string };
+    const edit = await patch(d.id, {
+      lines: [{ raw: 'cement', productId: 'prd_bm-cem-ii-am-25', qty: 11, unit: 'bag' }],
+    });
+    expect(edit.status).toBe(200);
+    const stale = await call(`/api/drafts/${d.id}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+      cookie: rep,
+    });
+    expect(stale.status).toBe(409);
+    expect(await orders.list(s())).not.toContainEqual(expect.objectContaining({ draftId: d.id }));
+  });
+
   it('PATCH can set the customer to clear unknown_customer', async () => {
     const d = await makeDraft(s(), cementFor(null));
     const body = (await (await patch(d.id, { customerId: 'cus_ah-0210' })).json()) as Draft;

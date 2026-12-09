@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import type { ExtractedOrder, ProposedDraft } from '@ito/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { scopeFor } from '../../src/db/scope';
-import { validateDraft } from '../../src/rules/validate-draft';
+import { MAX_LINE_QTY, validateDraft } from '../../src/rules/validate-draft';
 import { applySeed } from '../../src/seed/apply';
 
 const s = () => scopeFor(env.DB, 'build');
@@ -82,6 +82,23 @@ describe('validateDraft rules', () => {
       ctx,
     );
     expect(codes(r)).toEqual(['qty_invalid:0', 'qty_invalid:1']);
+  });
+  it('a quantity above the per-line ceiling blocks, so a typo cannot reach approval', async () => {
+    const r = await validateDraft(
+      s(),
+      draft([
+        line('prd_bm-cem-ii-am-25', MAX_LINE_QTY + 1, 'bag'),
+        line('prd_bm-agg-0-32', MAX_LINE_QTY, 't'),
+      ]),
+      ctx,
+    );
+    expect(codes(r)).toContain('qty_invalid:0');
+    expect(codes(r)).not.toContain('qty_invalid:1');
+    expect(r.flags.find((f) => f.id === 'qty_invalid:0')).toMatchObject({ severity: 'block' });
+  });
+  it('the stock warning reads correctly when nothing is in stock', async () => {
+    const r = await validateDraft(s(), draft([line('prd_bm-rebar-b500-12', 10, 't')], 'cus_bh-0077'), ctx);
+    expect(r.flags.find((x) => x.code === 'stock_short')!.reason).not.toMatch(/\d+ (piece|t|bag) of/);
   });
   it('fractional tonnes are fine', async () => {
     const r = await validateDraft(s(), draft([line('prd_bm-agg-0-32', 12.5, 't')]), ctx);
