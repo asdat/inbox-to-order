@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { applySeed } from '../../src/seed/apply';
+import { DEMO_PASSWORD } from '../../src/seed/users';
 import { call, json, login } from '../helpers';
 
 beforeAll(async () => {
@@ -21,10 +22,25 @@ describe('auth', () => {
     expect(me.role).toBe('rep');
   });
 
+  it('sets a script-readable signed-in marker on login and clears it on logout', async () => {
+    const res = await call('/api/auth/login', json({ email: 'rep@office.demo', password: DEMO_PASSWORD }));
+    const marker = res.headers.getSetCookie().find((c) => c.startsWith('signed_in=1'));
+    expect(marker).toBeDefined();
+    expect(marker).not.toMatch(/HttpOnly/i);
+    const out = await call('/api/auth/logout', json({}));
+    expect(out.headers.getSetCookie().some((c) => /^signed_in=;.*Max-Age=0/i.test(c))).toBe(true);
+  });
+
   it('forbids a rep from switching tenants', async () => {
     const cookie = await login('rep@office.demo');
     const res = await call('/api/session/tenant', { ...json({ tenantId: 'build' }), cookie });
     expect(res.status).toBe(403);
+  });
+
+  it('opens the admin on office, the company the samples and README start with', async () => {
+    const cookie = await login('admin@demo');
+    const me = (await (await call('/api/me', { cookie })).json()) as { activeTenant: string };
+    expect(me.activeTenant).toBe('office');
   });
 
   it('lets the admin switch tenants', async () => {

@@ -9,6 +9,8 @@ let loading: Promise<MeDTO | null> | null = null;
 export function useMe() {
   const load = (force = false): Promise<MeDTO | null> => {
     if (me.value && !force) return Promise.resolve(me.value);
+    // The API sets this marker next to the HttpOnly session; without it a visitor is signed out.
+    if (!/(?:^|;\s*)signed_in=1(?:;|$)/.test(document.cookie)) return Promise.resolve((me.value = null));
     loading ??= api
       .me()
       .then((m) => (me.value = m))

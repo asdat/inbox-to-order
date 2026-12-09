@@ -355,7 +355,7 @@ footer{padding-block:0 24px;color:var(--mute);font-size:12px}
       <div class="pb" style="display:grid;gap:10px">
         <div class="label">Confirmation email drafted by the agent</div>
         <div class="kv"><div>To</div><div>{{order.reply.to}}</div><div>Subject</div><div>{{order.reply.subject}}</div></div>
-        <textarea id="reply-body" v-model="order.reply.body" :disabled="order.reply.status==='sent'"></textarea>
+        <textarea id="reply-body" v-model="order.reply.body" :disabled="order.reply.status==='sent' || role==='viewer'"></textarea>
         <div class="actions">
           <span v-if="order.reply.status==='sent'" class="pill p-ok">Sent (simulated)</span>
           <button v-else class="btn pr" :disabled="role==='viewer'" @click="sendReply(order)">Send reply</button>
@@ -426,13 +426,13 @@ const TENANTS = [
     {sku:'RMC-C30-37',name:'Ready-mix concrete C30/37, delivered',unit:'m³',price:106,stock:999},
    ],
    customers:[
-    {id:'KG-0142',name:'Kovač Gradnja d.o.o.',domain:'kovac-gradnja.hr',email:'ivana.kovac@kovac-gradnja.hr',limit:10000,balance:8920},
-    {id:'BH-0077',name:'Bauer Hochbau GmbH',domain:'bauer-hochbau.de',email:'einkauf@bauer-hochbau.de',limit:50000,balance:12400},
-    {id:'AH-0210',name:'Adriatic Homes Ltd',domain:'adriatichomes.com',email:'procurement@adriatichomes.com',limit:25000,balance:3100},
-    {id:'SM-0033',name:'Split Marina Works',domain:'splitmarina.hr',email:'nabava@splitmarina.hr',limit:15000,balance:0},
+    {id:'KG-0142',name:'Kovač Gradnja d.o.o.',domain:'kovac-gradnja.example',email:'ivana.kovac@kovac-gradnja.example',limit:10000,balance:8920},
+    {id:'BH-0077',name:'Bauer Hochbau GmbH',domain:'bauer-hochbau.example',email:'einkauf@bauer-hochbau.example',limit:50000,balance:12400},
+    {id:'AH-0210',name:'Adriatic Homes Ltd',domain:'adriatichomes.example',email:'procurement@adriatichomes.example',limit:25000,balance:3100},
+    {id:'SM-0033',name:'Split Marina Works',domain:'splitmarina.example',email:'nabava@splitmarina.example',limit:15000,balance:0},
    ],
    messages:[
-    { id:'m-b1', state:'processed', fromName:'Kovač Gradnja d.o.o.', from:'ivana.kovac@kovac-gradnja.hr', lang:'hr', received:'2 min ago',
+    { id:'m-b1', state:'processed', fromName:'Kovač Gradnja d.o.o.', from:'ivana.kovac@kovac-gradnja.example', lang:'hr', received:'2 min ago',
       subject:'Narudžba – gradilište Ilica 242',
       body:'Pozdrav,\n\nmolimo dostavu za gradilište Ilica 242 u četvrtak:\n- 40 vreća cementa CEM II 25kg\n- 2 palete blokova 25cm\n- armaturna mreža Q188, 15 kom\n- šljunak 0-32, 8 kubika\n\nHvala, Ivana Kovač',
       attachment:{name:'narudzba_1127.pdf',note:'1 page · same items as the email'},
@@ -443,7 +443,7 @@ const TENANTS = [
          {text:'armaturna mreža Q188, 15 kom',qty:15,alts:[['MESH-Q188',0.93],['MESH-Q257',0.61]]},
          {text:'šljunak 0-32, 8 kubika',qty:13.6,alts:[['AGG-0-32',0.71],['AGG-0-16',0.44],['SAND-0-4',0.22]],conv:'Ordered 8 m³, sold by tonne. Converted 8 m³ × 1.7 t/m³ = 13.6 t.'},
         ]}},
-    { id:'m-b2', state:'new', fromName:'Bauer Hochbau GmbH', from:'einkauf@bauer-hochbau.de', lang:'de', received:'18 min ago',
+    { id:'m-b2', state:'new', fromName:'Bauer Hochbau GmbH', from:'einkauf@bauer-hochbau.example', lang:'de', received:'18 min ago',
       subject:'Bestellung KW 49 – Baustelle Ozaljska 93',
       body:'Guten Tag,\n\nbitte liefern Sie am Freitag, 4.12., zur Baustelle Ozaljska 93, Zagreb:\n\n- 24 m³ Beton C25/30\n- 3 t Bewehrungsstahl Ø12\n- 20 Sack Zement\n\nMit freundlichen Grüßen\nThomas Bauer',
       script:{customerId:'BH-0077',matchedBy:'matched by email domain',deliverTo:'Ozaljska 93, 10000 Zagreb (site)',date:'Fri 4 Dec 2026',
@@ -459,7 +459,7 @@ const TENANTS = [
         lines:[{text:'10 bags of cement',qty:10,alts:[['CEM-II-AM-25',0.74],['CEM-I-525-25',0.66]]}]}},
    ],
    samples:[
-    { id:'s-b1', hint:'PO as PDF, English, 2 items', fromName:'Adriatic Homes Ltd', from:'procurement@adriatichomes.com', lang:'en',
+    { id:'s-b1', hint:'PO as PDF, English, 2 items', fromName:'Adriatic Homes Ltd', from:'procurement@adriatichomes.example', lang:'en',
       subject:'PO-2291 – Villa project Primošten',
       body:'Hello,\n\nplease find our purchase order PO-2291 attached.\nDelivery to the Primošten site, Monday 7 Dec.\n\nKind regards,\nLaura Mikulić\nProcurement, Adriatic Homes',
       attachment:{name:'PO-2291.pdf',note:'1 page · 6 pallets 30 cm blocks, 12 t washed sand'},
@@ -468,7 +468,7 @@ const TENANTS = [
          {text:'6 pallets porous block 30cm (PDF line 1)',qty:300,alts:[['BLK-30-POR',0.92],['BLK-25-POR',0.57]],note:'6 pallets × 50 pcs = 300 pcs'},
          {text:'12 t washed sand 0/4 (PDF line 2)',qty:12,alts:[['SAND-0-4',0.95],['AGG-0-16',0.31]]},
         ]}},
-    { id:'s-b2', hint:'Croatian, rebar more than in stock', fromName:'Split Marina Works', from:'nabava@splitmarina.hr', lang:'hr',
+    { id:'s-b2', hint:'Croatian, rebar more than in stock', fromName:'Split Marina Works', from:'nabava@splitmarina.example', lang:'hr',
       subject:'Re: armatura za fazu 2',
       body:'Poštovani,\n\nza fazu 2 trebamo 10 t armature fi 12 i 30 kom mreže Q257.\nDostava na Lučica 4, Split, sljedeći tjedan.\n\nLP, Ante',
       script:{customerId:'SM-0033',matchedBy:'matched by email domain',deliverTo:'Lučica 4, 21000 Split',date:'Next week (no day given)',
@@ -500,12 +500,12 @@ const TENANTS = [
     {sku:'FILE-LEVER-A4',name:'Lever arch file A4, 80 mm, black',unit:'pcs',price:2.40,stock:500},
    ],
    customers:[
-    {id:'LL-0019',name:'Lumen Legal LLP',domain:'lumenlegal.com',email:'office@lumenlegal.com',limit:5000,balance:1200},
-    {id:'HC-0102',name:'Harbor Coworking',domain:'harborcowork.com',email:'ops@harborcowork.com',limit:2000,balance:1150},
-    {id:'BD-0044',name:'Brightway Dental',domain:'brightwaydental.de',email:'praxis@brightwaydental.de',limit:3000,balance:400},
+    {id:'LL-0019',name:'Lumen Legal LLP',domain:'lumenlegal.example',email:'office@lumenlegal.example',limit:5000,balance:1200},
+    {id:'HC-0102',name:'Harbor Coworking',domain:'harborcowork.example',email:'ops@harborcowork.example',limit:2000,balance:1150},
+    {id:'BD-0044',name:'Brightway Dental',domain:'brightwaydental.example',email:'praxis@brightwaydental.example',limit:3000,balance:400},
    ],
    messages:[
-    { id:'m-o1', state:'processed', fromName:'Lumen Legal LLP', from:'office@lumenlegal.com', lang:'en', received:'5 min ago',
+    { id:'m-o1', state:'processed', fromName:'Lumen Legal LLP', from:'office@lumenlegal.example', lang:'en', received:'5 min ago',
       subject:'Monthly supplies – December',
       body:'Hi team,\n\ncould you send our usual December order:\n- 20 boxes of A4 white 80g\n- the usual toner for our HP M404, x4\n- 2 boxes of blue biros\n\nThanks!\nSarah',
       script:{customerId:'LL-0019',matchedBy:'matched by email domain',deliverTo:'Lumen Legal, 4th floor (default address)',date:'Next delivery run',
@@ -514,7 +514,7 @@ const TENANTS = [
          {text:'the usual toner for our HP M404, x4',qty:4,alts:[['TON-HP-59A',0.82],['TON-HP-59X',0.69]],note:'Picked from last 3 orders of this customer'},
          {text:'2 boxes of blue biros',qty:2,alts:[['PEN-BALL-BL50',0.86],['PEN-GEL-BL12',0.55]]},
         ]}},
-    { id:'m-o2', state:'new', fromName:'Harbor Coworking', from:'ops@harborcowork.com', lang:'en', received:'25 min ago',
+    { id:'m-o2', state:'new', fromName:'Harbor Coworking', from:'ops@harborcowork.example', lang:'en', received:'25 min ago',
       subject:'Chairs + files for the new floor',
       body:'Hello,\n\nwe are opening a new floor. Please send:\n5 ergonomic chairs\n40 lever arch files\n\nNeeded by Friday.\nTom (Ops)',
       script:{customerId:'HC-0102',matchedBy:'matched by email domain',deliverTo:'Harbor Coworking, 2nd floor',date:'By Fri 4 Dec 2026',
@@ -524,7 +524,7 @@ const TENANTS = [
         ]}},
    ],
    samples:[
-    { id:'s-o1', hint:'German, toner out of stock', fromName:'Brightway Dental', from:'praxis@brightwaydental.de', lang:'de',
+    { id:'s-o1', hint:'German, toner out of stock', fromName:'Brightway Dental', from:'praxis@brightwaydental.example', lang:'de',
       subject:'Bestellung Büromaterial',
       body:'Hallo,\n\nwir bräuchten bitte:\n10 Ries A4 Papier\n1x Toner HP 26A\n\nVielen Dank\nPraxis Dr. Weber',
       script:{customerId:'BD-0044',matchedBy:'matched by email domain',deliverTo:'Brightway Dental reception',date:'Next delivery run',
@@ -702,6 +702,7 @@ createApp({
     }
     function approve(){
       const d = draft.value, t = tenant.value, m = msg.value, c = customer.value;
+      if (!d || d.status !== 'awaiting') return; // a second click before re-render must not make a second order
       const id = t.orderPrefix + '-' + (++seq.order);
       const lines = d.lines.map(l => ({sku:l.sku, qty:l.qty, total:lineTotal(l)}));
       const reply = makeReply(m, c, id, lines);

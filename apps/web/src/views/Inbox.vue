@@ -246,7 +246,7 @@ async function onApproved(r: { orderId: string; number: string }) {
         </span>
       </div>
     </section>
-    <section v-else class="panel"><div class="empty">Choose an email on the left.</div></section>
+    <section v-else class="panel"><div class="empty">Choose an email from the list.</div></section>
   </div>
   <div v-if="toast" class="toast" role="status">{{ toast }}</div>
 </template>

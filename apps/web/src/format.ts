@@ -2,7 +2,7 @@ const eur = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' 
 
 export const fmtEur = (cents: number | null | undefined) => (cents == null ? '—' : eur.format(cents / 100));
 export const fmtUsd = (usd: number) => '$' + usd.toFixed(4);
-export const fmtSec = (ms: number) => (ms / 1000).toFixed(1) + ' s';
+export const fmtSec = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : (ms / 1000).toFixed(1) + ' s');
 export const fmtInt = (n: number) => n.toLocaleString('en-US');
 export function fmtAgo(iso: string, now = Date.now()) {
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));

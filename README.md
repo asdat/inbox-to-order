@@ -71,7 +71,7 @@ Write tools are never given to the model. The tenant comes from the run context,
 No eval run published yet.
 <!-- evals:end -->
 
-## Run locally in 3 commands
+## Run locally in 2 commands
 
 Needs [Bun](https://bun.sh).
 
@@ -80,14 +80,10 @@ bun install
 ```
 
 ```bash
-bun run --filter api seed:local
+bun run demo
 ```
 
-```bash
-cd apps/api && bunx wrangler dev --var LLM_FAKE:1
-```
-
-Then open http://localhost:8787 (run `bun run build` once first so the dashboard is built). `LLM_FAKE=1` replays each sample's expected answer through the real agent loop, so no API keys are needed. For real models, put `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `SESSION_SECRET` and `EVALS_TOKEN` in `apps/api/.dev.vars` and drop the flag.
+Then open http://localhost:8787. `bun run demo` builds the dashboard, seeds a local D1 and starts the Worker with `LLM_FAKE=1`, which replays each sample's expected answer through the real agent loop, so no API keys are needed. It also sets a local `SESSION_SECRET` and `EVALS_TOKEN` that only work on your machine. For real models, put `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `SESSION_SECRET` and `EVALS_TOKEN` in `apps/api/.dev.vars` and run `bun run dev`.
 
 | Command                                                   | What it runs                                 |
 | --------------------------------------------------------- | -------------------------------------------- |

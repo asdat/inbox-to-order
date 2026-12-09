@@ -15,6 +15,7 @@ export const SESSION_COOKIE = 'session';
 export const SESSION_TTL_S = 8 * 60 * 60;
 
 export function issue(secret: string, c: Omit<SessionClaims, 'exp'>): Promise<string> {
+  if (!secret) throw new Error('SESSION_SECRET is not set. For a local demo run `bun run demo`.');
   return sign({ ...c, exp: Math.floor(Date.now() / 1000) + SESSION_TTL_S }, secret, 'HS256');
 }
 
