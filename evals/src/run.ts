@@ -1,4 +1,5 @@
 // bun run evals --target <url> [--tenant office|build] [--provider anthropic|openai] [--subset pr] [--publish]
+import { gateFailures } from './gate';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -82,11 +83,7 @@ const byTenant = Object.fromEntries(
 const thresholds = JSON.parse(readFileSync(join(root, 'thresholds.json'), 'utf8')) as Partial<
   Record<keyof Aggregate, number>
 >;
-const belowThreshold: string[] = [];
-for (const [k, min] of Object.entries(thresholds)) {
-  const v = overall[k as keyof Aggregate];
-  if (typeof min === 'number' && v < min) belowThreshold.push(`${k}: ${v} < ${min}`);
-}
+const belowThreshold = gateFailures(overall as unknown as Record<string, number>, thresholds, results);
 const report: Report = {
   target: values.target!,
   provider: values.provider ?? 'tenant default',
