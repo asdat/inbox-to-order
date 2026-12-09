@@ -1,0 +1,142 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bun run --filter web build
+
+  pact:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run --filter web build
+      - run: bun run --filter api seed:local
+      - run: bun run pact:consumer
+      - run: bun run pact:verify
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: bun run --filter web e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: apps/web/test-results/
+          retention-days: 7
+
+  # Secrets live on GitHub *environments*, not the repository:
+  #   staging    -> CLOUDFLARE_API_TOKEN (Workers + D1 edit only), CLOUDFLARE_ACCOUNT_ID, EVALS_TOKEN
+  #                 (the staging worker's token, never production's); variable STAGING_URL.
+  #   production -> CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID; protect it with required reviewers.
+  # PR code runs with the staging credentials, so only same-repository PRs deploy (forks get no
+  # secrets anyway); add required reviewers on `staging` too if outside collaborators can push.
+  deploy-staging:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    needs: [check, pact, e2e]
+    concurrency: staging
+    environment: staging
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run --filter api deploy:staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  evals-pr:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    needs: deploy-staging
+    concurrency: staging
+    environment: staging
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun evals/src/run.ts --target "${{ vars.STAGING_URL }}" --subset pr --provider anthropic
+        env:
+          EVALS_TOKEN: ${{ secrets.EVALS_TOKEN }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report-pr
+          path: evals/reports/latest.*
+
+  deploy-prod:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: [check, pact, e2e]
+    concurrency: production
+    environment: production
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run --filter api deploy:production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # Full matrix against staging (never production); publishes and updates the README table.
+  evals-full:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    needs: [check]
+    concurrency: staging
+    environment: staging
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: |
+          bun evals/src/run.ts --target "${{ vars.STAGING_URL }}" --provider anthropic --publish
+          bun evals/src/run.ts --target "${{ vars.STAGING_URL }}" --provider openai --publish
+        env:
+          EVALS_TOKEN: ${{ secrets.EVALS_TOKEN }}
+      - run: bun evals/src/readme-table.ts
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md evals/reports/published.json
+          git diff --cached --quiet || git commit -m "chore(evals): publish eval results [skip ci]"
+          git push

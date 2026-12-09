@@ -1,0 +1,25 @@
+{
+  "id": "bm-min-1",
+  "tenant": "build",
+  "sample": false,
+  "title": "Petrović: concrete below the minimum",
+  "tags": ["min-qty", "en"],
+  "message": {
+    "from": "marko@petrovic-reno.example",
+    "subject": "small pour",
+    "text": "Hi, can you deliver 2 m³ of C20/25 ready-mix for a garden wall? Marko",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_pr-0091",
+    "lines": [
+      {
+        "sku": "BM-RMC-C20-25",
+        "qty": 2,
+        "unit": "m3"
+      }
+    ],
+    "flags": ["below_min_qty"]
+  }
+}

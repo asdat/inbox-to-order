@@ -1,0 +1,35 @@
+{
+  "name": "inbox-to-order",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun run --filter '*' test",
+    "dev": "bun run --filter api dev",
+    "demo": "bun run build && bun run --filter api seed:local && cd apps/api && bunx wrangler dev --var LLM_FAKE:1 --var SESSION_SECRET:local-dev-only-never-deploy --var EVALS_TOKEN:local-dev-only",
+    "evals": "bun run --filter evals evals",
+    "build": "bun run --filter web build",
+    "pact:consumer": "bun run --filter web pact:consumer",
+    "pact:verify": "bun run --filter api pact:verify"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@pact-foundation/pact": "^17.1.4",
+    "eslint": "^10.16.0",
+    "eslint-plugin-vue": "^10.12.1",
+    "globals": "^16.0.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "evals"
+  ]
+}

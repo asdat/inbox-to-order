@@ -1,0 +1,42 @@
+{
+  "id": "of-pdf-2",
+  "tenant": "office",
+  "sample": false,
+  "title": "Pinecrest School: order form as PDF",
+  "tags": ["pdf", "en"],
+  "message": {
+    "from": "bursar@pinecrest-school.example",
+    "subject": "Order form attached",
+    "text": "Please see the attached order form.\n\nMr Ellis",
+    "attachments": [
+      {
+        "filename": "pinecrest-order.pdf",
+        "pdfLines": [
+          "PINECREST PRIMARY SCHOOL",
+          "Order form",
+          "",
+          "Qty  Item",
+          "15   Square-cut folder A4 manila, pack of 100",
+          "10   Archive box, 80 mm, cardboard"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_ps-0056",
+    "lines": [
+      {
+        "sku": "OF-FOLD-A4-MAN",
+        "qty": 15,
+        "unit": "pack"
+      },
+      {
+        "sku": "OF-BOX-ARCH",
+        "qty": 10,
+        "unit": "piece"
+      }
+    ],
+    "flags": []
+  }
+}

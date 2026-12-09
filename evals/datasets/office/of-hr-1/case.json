@@ -1,0 +1,30 @@
+{
+  "id": "of-hr-1",
+  "tenant": "office",
+  "sample": false,
+  "title": "Vela Travel: papir i tinta",
+  "tags": ["hr"],
+  "message": {
+    "from": "team@velatravel.example",
+    "subject": "Narudžba",
+    "text": "Pozdrav,\n\nmolimo 4 kutije papira A4 80 g bijelog i 2 crne Epson 603 tinte.\n\nHvala,\nMia",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_vt-0128",
+    "lines": [
+      {
+        "sku": "OF-PAP-A4-80-BOX",
+        "qty": 4,
+        "unit": "box"
+      },
+      {
+        "sku": "OF-INK-EP603-BLACK",
+        "qty": 2,
+        "unit": "piece"
+      }
+    ],
+    "flags": []
+  }
+}

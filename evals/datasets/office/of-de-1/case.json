@@ -1,0 +1,30 @@
+{
+  "id": "of-de-1",
+  "tenant": "office",
+  "sample": false,
+  "title": "Brightway Dental: Haftnotizen und Rechner",
+  "tags": ["de"],
+  "message": {
+    "from": "praxis@brightwaydental.example",
+    "subject": "Bestellung",
+    "text": "Guten Tag,\n\nbitte schicken Sie uns 5 Packungen Haftnotizen 76x76 gelb und 2 Tischrechner.\n\nMit freundlichen Grüßen\nPraxis Dr. Weber",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_bd-0044",
+    "lines": [
+      {
+        "sku": "OF-NOTE-76x76-YEL",
+        "qty": 5,
+        "unit": "pack"
+      },
+      {
+        "sku": "OF-CALC-12",
+        "qty": 2,
+        "unit": "piece"
+      }
+    ],
+    "flags": []
+  }
+}

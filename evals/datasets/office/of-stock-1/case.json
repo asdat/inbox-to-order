@@ -1,0 +1,30 @@
+{
+  "id": "of-stock-1",
+  "tenant": "office",
+  "sample": true,
+  "title": "Brightway Dental: toner out of stock",
+  "tags": ["pr", "stock", "de"],
+  "message": {
+    "from": "praxis@brightwaydental.example",
+    "subject": "Bestellung Büromaterial",
+    "text": "Hallo,\n\nwir bräuchten bitte:\n10 Ries A4 Papier 80 g weiß\n1x Toner HP 26A\n\nVielen Dank\nPraxis Dr. Weber",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_bd-0044",
+    "lines": [
+      {
+        "sku": "OF-PAP-A4-80-RM",
+        "qty": 10,
+        "unit": "ream"
+      },
+      {
+        "sku": "OF-TON-HP-26A",
+        "qty": 1,
+        "unit": "piece"
+      }
+    ],
+    "flags": ["stock_short"]
+  }
+}

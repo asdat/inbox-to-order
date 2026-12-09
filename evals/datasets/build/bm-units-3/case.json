@@ -1,0 +1,25 @@
+{
+  "id": "bm-units-3",
+  "tenant": "build",
+  "sample": false,
+  "title": "Zelena Stanogradnja: paleta blokova",
+  "tags": ["units", "hr"],
+  "message": {
+    "from": "ured@zelena-stan.example",
+    "subject": "Blokovi",
+    "text": "Pozdrav,\n\njednu paletu betonskih blokova 10 cm, molim.\n\nMarija",
+    "attachments": []
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_zs-0018",
+    "lines": [
+      {
+        "sku": "BM-BLK-10-CON",
+        "qty": 120,
+        "unit": "piece"
+      }
+    ],
+    "flags": []
+  }
+}

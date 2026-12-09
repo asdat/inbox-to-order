@@ -1,0 +1,45 @@
+{
+  "id": "bm-pdf-1",
+  "tenant": "build",
+  "sample": true,
+  "title": "Adriatic Homes: purchase order as a PDF",
+  "tags": ["pdf", "en"],
+  "message": {
+    "from": "procurement@adriatichomes.example",
+    "subject": "PO-2291 – Villa project Primošten",
+    "text": "Hello,\n\nplease find our purchase order PO-2291 attached.\nDelivery to the Primošten site, Monday.\n\nKind regards,\nLaura Mikulić\nProcurement, Adriatic Homes",
+    "attachments": [
+      {
+        "filename": "PO-2291.pdf",
+        "pdfLines": [
+          "ADRIATIC HOMES LTD",
+          "PURCHASE ORDER PO-2291",
+          "Project: Villa Primošten",
+          "",
+          "Line  Qty         Description",
+          "1     6 pallets   Porous clay block 30 cm",
+          "2     12 t        Washed sand 0/4",
+          "",
+          "Delivery: next Monday, Primošten site"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "isOrder": true,
+    "customerId": "cus_ah-0210",
+    "lines": [
+      {
+        "sku": "BM-BLK-30-POR",
+        "qty": 300,
+        "unit": "piece"
+      },
+      {
+        "sku": "BM-SAND-0-4",
+        "qty": 12,
+        "unit": "t"
+      }
+    ],
+    "flags": ["stock_short"]
+  }
+}

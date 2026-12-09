@@ -1,0 +1,13 @@
+pnpm-lock.yaml
+prototype/
+docs/superpowers/
+**/worker-configuration.d.ts
+apps/api/src/samples/generated.ts
+evals/reports/
+bun.lock
+apps/api/src/demo/history.ts
+test-results/
+playwright-report/
+
+# Bot playtest reports land on main from outside this repo's tooling.
+docs/playtests
