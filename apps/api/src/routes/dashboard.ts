@@ -115,7 +115,9 @@ export const dashboardRoutes = new Hono<AppEnv>()
         extracted: d.extracted,
         today: new Date().toISOString().slice(0, 10),
         acknowledged,
-        sender: (await messages.get(s, d.messageId))?.from ?? null,
+        sender: await messages
+          .get(s, d.messageId)
+          .then((m) => (m ? { address: m.from, verified: m.senderVerified } : null)),
       },
     );
     await drafts.update(s, d.id, v);
