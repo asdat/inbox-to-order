@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read-only by default; evals-full asks for contents: write itself to commit the README table.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
