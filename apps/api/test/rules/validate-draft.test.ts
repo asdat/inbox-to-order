@@ -167,6 +167,25 @@ describe('validateDraft rules', () => {
     expect(r.flags.find((f) => f.id === 'low_match:0')!.acknowledged).toBe(true);
     expect(r.flags.find((f) => f.id === 'unknown_customer:order')!.acknowledged).toBe(false);
   });
+  it("warns when the sender is not on the chosen customer's domains (impersonation)", async () => {
+    // An outsider names a real customer in the body ("customer no. AH-0210"): the agent can match
+    // the account, so only the real From address tells the rep the order did not come from it.
+    const r = await validateDraft(s(), draft([line('prd_bm-cem-ii-am-25', 1, 'bag')], 'cus_ah-0210'), {
+      ...ctx,
+      sender: 'orders@attacker.example',
+    });
+    expect(r.flags.find((f) => f.id === 'sender_unverified:order')).toMatchObject({
+      severity: 'warn',
+      source: 'rules',
+    });
+  });
+  it("does not flag a sender on the customer's domain, in any case", async () => {
+    const r = await validateDraft(s(), draft([line('prd_bm-cem-ii-am-25', 1, 'bag')], 'cus_ah-0210'), {
+      ...ctx,
+      sender: 'Procurement@AdriaticHomes.example',
+    });
+    expect(codes(r)).toEqual([]);
+  });
   it('changing a short line to an in-stock SKU clears stock_short (Review Focus 4)', async () => {
     const short = await validateDraft(
       s(),
