@@ -168,7 +168,11 @@ export async function processMessage(
     if (outcome.kind === 'stopped')
       return await fail(`Agent stopped (${outcome.reason}): ${outcome.detail}`, extracted.order);
 
-    const validated = await validateDraft(s, outcome.proposal, { extracted: extracted.order, today });
+    const validated = await validateDraft(s, outcome.proposal, {
+      extracted: extracted.order,
+      today,
+      sender: msg.from,
+    });
     await trace.record({
       kind: 'validation',
       name: 'validateDraft',
