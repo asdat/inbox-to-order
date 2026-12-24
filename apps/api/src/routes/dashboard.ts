@@ -111,7 +111,12 @@ export const dashboardRoutes = new Hono<AppEnv>()
     const v = await validateDraft(
       s,
       { customerId, lines, agentFlags },
-      { extracted: d.extracted, today: new Date().toISOString().slice(0, 10), acknowledged },
+      {
+        extracted: d.extracted,
+        today: new Date().toISOString().slice(0, 10),
+        acknowledged,
+        sender: (await messages.get(s, d.messageId))?.from ?? null,
+      },
     );
     await drafts.update(s, d.id, v);
     // ADR 0003: an approval covers the version the person saw, so any saved edit voids it.

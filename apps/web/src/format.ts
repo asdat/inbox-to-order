@@ -37,5 +37,6 @@ export const FLAG_NAMES: Record<string, string> = {
   unit_assumed: 'Unit',
   below_min_qty: 'Minimum',
   date_past: 'Date',
+  sender_unverified: 'Sender',
   other: 'Note',
 };

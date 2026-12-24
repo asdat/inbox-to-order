@@ -23,6 +23,8 @@ export interface ValidateContext {
   extracted: ExtractedOrder | null;
   today: string;
   acknowledged?: string[];
+  /** The real From address of the message (not the model's reading of it). */
+  sender?: string | null;
 }
 
 /**
@@ -59,6 +61,15 @@ export async function validateDraft(
   const customer = proposal.customerId ? await customers.get(s, proposal.customerId) : null;
   if (!customer)
     flag('unknown_customer', null, 'No customer account matches this sender. Pick the customer.');
+  // The agent may match a customer from text in the email (a name or number), which anyone can
+  // write. Only the real sender address says the order came from that customer.
+  const senderDomain = ctx.sender?.trim().toLowerCase().split('@')[1];
+  if (customer && senderDomain && !customer.emailDomains.some((d) => d.toLowerCase() === senderDomain))
+    flag(
+      'sender_unverified',
+      null,
+      `The sender ${ctx.sender!.trim()} is not on ${customer.name}'s known email domains. Check the order came from them.`,
+    );
 
   const lines: DraftLine[] = [];
   for (const [i, l] of proposal.lines.entries()) {

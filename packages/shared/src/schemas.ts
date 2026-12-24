@@ -59,6 +59,7 @@ export const FlagCode = z.enum([
   'unit_assumed',
   'below_min_qty',
   'date_past',
+  'sender_unverified',
   'other',
 ]);
 export type FlagCode = z.infer<typeof FlagCode>;
