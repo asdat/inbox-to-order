@@ -78,4 +78,44 @@ describe('handleEmail', () => {
     await handleEmail(m, env, ctx);
     expect(m.setReject).toHaveBeenCalledWith(expect.stringMatching(/too long|text/i));
   });
+
+  describe('sender authentication', () => {
+    const verifiedFlag = async (header: string) =>
+      (await env.DB.prepare(
+        'SELECT sender_verified AS v FROM inbound_messages WHERE tenant_id = ? AND message_id_header = ?',
+      )
+        .bind('build', header)
+        .first<{ v: number }>())!.v;
+    const pass =
+      'Authentication-Results: mx.cloudflare.net; dmarc=pass header.from=kovac-gradnja.example\r\n';
+    it('marks a mail verified when our server reports an aligned dmarc pass', async () => {
+      const m = fakeMessage(pass + withId('<a1@kovac-gradnja.example>'), 'build@orders.asdat.dev');
+      await handleEmail(m, env, ctx);
+      expect(await verifiedFlag('<a1@kovac-gradnja.example>')).toBe(1);
+    });
+    it('ignores a pass the sender forged below our own header', async () => {
+      const m = fakeMessage(
+        'Authentication-Results: mx.cloudflare.net; dmarc=fail header.from=kovac-gradnja.example\r\n' +
+          pass +
+          withId('<a2@kovac-gradnja.example>'),
+        'build@orders.asdat.dev',
+      );
+      await handleEmail(m, env, ctx);
+      expect(await verifiedFlag('<a2@kovac-gradnja.example>')).toBe(0);
+    });
+    it('does not verify a mail without the header', async () => {
+      const m = fakeMessage(withId('<a3@kovac-gradnja.example>'), 'build@orders.asdat.dev');
+      await handleEmail(m, env, ctx);
+      expect(await verifiedFlag('<a3@kovac-gradnja.example>')).toBe(0);
+    });
+    it('does not verify when the envelope sender is not a plain address', async () => {
+      const m = fakeMessage(
+        pass + withId('<a4@kovac-gradnja.example>'),
+        'build@orders.asdat.dev',
+        '"x;y"@kovac-gradnja.example',
+      );
+      await handleEmail(m, env, ctx);
+      expect(await verifiedFlag('<a4@kovac-gradnja.example>')).toBe(0);
+    });
+  });
 });
