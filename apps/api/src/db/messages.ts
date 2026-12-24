@@ -12,6 +12,7 @@ export interface InboundMessage {
   messageIdHeader: string | null;
   sampleId: string | null;
   purpose: 'prod' | 'eval';
+  senderVerified: boolean;
   receivedAt: string;
   status: MessageStatus;
   attachments: { filename: string; mediaType: string }[];
@@ -27,6 +28,7 @@ type Row = {
   message_id_header: string | null;
   sample_id: string | null;
   purpose: 'prod' | 'eval';
+  sender_verified: number | null;
   received_at: string;
   status: MessageStatus;
   attachments: string;
@@ -42,6 +44,7 @@ const map = (r: Row): InboundMessage => ({
   messageIdHeader: r.message_id_header,
   sampleId: r.sample_id,
   purpose: r.purpose,
+  senderVerified: r.sender_verified === 1,
   receivedAt: r.received_at,
   status: r.status,
   attachments: JSON.parse(r.attachments || '[]') as InboundMessage['attachments'],
@@ -50,13 +53,17 @@ const map = (r: Row): InboundMessage => ({
 export type NewMessage = Pick<
   InboundMessage,
   'id' | 'source' | 'from' | 'subject' | 'bodyText' | 'r2Key' | 'messageIdHeader' | 'sampleId'
-> & { purpose?: 'prod' | 'eval'; attachments?: InboundMessage['attachments'] };
+> & {
+  purpose?: 'prod' | 'eval';
+  senderVerified?: boolean;
+  attachments?: InboundMessage['attachments'];
+};
 
 export async function insert(s: TenantScope, m: NewMessage): Promise<void> {
   await s.db
     .prepare(
-      `INSERT INTO inbound_messages (id, tenant_id, source, from_addr, subject, body_text, r2_key, message_id_header, sample_id, purpose, received_at, status, attachments)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', ?)`,
+      `INSERT INTO inbound_messages (id, tenant_id, source, from_addr, subject, body_text, r2_key, message_id_header, sample_id, purpose, received_at, status, attachments, sender_verified)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', ?, ?)`,
     )
     .bind(
       m.id,
@@ -71,6 +78,7 @@ export async function insert(s: TenantScope, m: NewMessage): Promise<void> {
       m.purpose ?? 'prod',
       nowIso(),
       JSON.stringify(m.attachments ?? []),
+      m.senderVerified ? 1 : 0,
     )
     .run();
 }

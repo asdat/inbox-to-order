@@ -12,13 +12,23 @@ export interface InboundInput {
   messageIdHeader: string | null;
   attachments: InboundAttachment[];
   sampleId: string | null;
+  /** Set only by the Email Routing handler, after checking DMARC (see intake/sender.ts). */
+  senderVerified?: boolean;
 }
 
 const toBytes = (c: string | ArrayBuffer | Uint8Array): Uint8Array =>
   typeof c === 'string' ? new TextEncoder().encode(c) : c instanceof Uint8Array ? c : new Uint8Array(c);
 
 export async function parseEml(raw: ArrayBuffer | string): Promise<InboundInput> {
+  return (await parseEmlWithHeaders(raw)).input;
+}
+
+/** parseEml plus the raw headers in message order, for the Email Routing handler. */
+export async function parseEmlWithHeaders(
+  raw: ArrayBuffer | string,
+): Promise<{ input: InboundInput; headers: { key: string; value: string }[] }> {
   const email = await PostalMime.parse(raw);
+  const headers = email.headers.map((h) => ({ key: h.key, value: h.value }));
   const text =
     email.text ??
     (email.html
@@ -27,7 +37,7 @@ export async function parseEml(raw: ArrayBuffer | string): Promise<InboundInput>
           .replace(/\s+/g, ' ')
           .trim()
       : '');
-  return {
+  const input: InboundInput = {
     from: email.from?.address ?? '',
     subject: email.subject ?? '',
     text,
@@ -39,6 +49,7 @@ export async function parseEml(raw: ArrayBuffer | string): Promise<InboundInput>
     })),
     sampleId: null,
   };
+  return { input, headers };
 }
 
 export function safeName(name: string): string {

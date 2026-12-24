@@ -33,8 +33,20 @@ const extracted = (requestedDelivery: string | null): ExtractedOrder => ({
   deliveryAddress: null,
   notes: null,
 });
-const codes = (r: { flags: { id: string }[] }) => r.flags.map((f) => f.id).sort();
-const ctx = { extracted: null, today };
+const SENDER = 'sender_unverified:order';
+/** Flag ids, without the sender check: most tests here are about the other rules. */
+const codes = (r: { flags: { id: string }[] }) =>
+  r.flags
+    .map((f) => f.id)
+    .filter((id) => id !== SENDER)
+    .sort();
+const verified = (address: string) => ({ address, verified: true });
+const senderFlag = (r: { flags: { id: string; reason: string }[] }) => r.flags.find((f) => f.id === SENDER);
+const ctx = {
+  extracted: null,
+  today,
+  sender: { address: 'procurement@adriatichomes.example', verified: true },
+};
 
 beforeAll(async () => {
   await applySeed(env.DB);
@@ -48,7 +60,10 @@ beforeAll(async () => {
 
 describe('validateDraft rules', () => {
   it('clean draft has no flags and prices the lines', async () => {
-    const r = await validateDraft(s(), draft([line('prd_bm-cem-ii-am-25', 10, 'bag')]), ctx);
+    const r = await validateDraft(s(), draft([line('prd_bm-cem-ii-am-25', 10, 'bag')]), {
+      ...ctx,
+      sender: verified('procurement@adriatichomes.example'),
+    });
     expect(r.flags).toEqual([]);
     expect(r.lines[0]).toMatchObject({ sku: 'BM-CEM-II-AM-25', unitPriceCents: 690, lineTotalCents: 6900 });
     expect(r.totalCents).toBe(6900);
@@ -167,24 +182,44 @@ describe('validateDraft rules', () => {
     expect(r.flags.find((f) => f.id === 'low_match:0')!.acknowledged).toBe(true);
     expect(r.flags.find((f) => f.id === 'unknown_customer:order')!.acknowledged).toBe(false);
   });
-  it("warns when the sender is not on the chosen customer's domains (impersonation)", async () => {
-    // An outsider names a real customer in the body ("customer no. AH-0210"): the agent can match
-    // the account, so only the real From address tells the rep the order did not come from it.
-    const r = await validateDraft(s(), draft([line('prd_bm-cem-ii-am-25', 1, 'bag')], 'cus_ah-0210'), {
-      ...ctx,
-      sender: 'orders@attacker.example',
+  describe('sender check (impersonation)', () => {
+    const run = (sender: { address: string; verified: boolean } | null | undefined) =>
+      validateDraft(s(), draft([line('prd_bm-cem-ii-am-25', 1, 'bag')], 'cus_ah-0210'), { ...ctx, sender });
+    it('accepts an authenticated sender on the customer domain, in any case', async () => {
+      expect(senderFlag(await run(verified('Procurement@AdriaticHomes.example')))).toBeUndefined();
     });
-    expect(r.flags.find((f) => f.id === 'sender_unverified:order')).toMatchObject({
-      severity: 'warn',
-      source: 'rules',
+    it('warns when the sender is not on the customer domains', async () => {
+      // An outsider names a real customer in the body ("customer no. AH-0210"); the agent can match
+      // the account, so only the real From address tells the rep the order did not come from it.
+      expect(senderFlag(await run(verified('orders@attacker.example')))).toMatchObject({
+        severity: 'warn',
+        source: 'rules',
+      });
     });
-  });
-  it("does not flag a sender on the customer's domain, in any case", async () => {
-    const r = await validateDraft(s(), draft([line('prd_bm-cem-ii-am-25', 1, 'bag')], 'cus_ah-0210'), {
-      ...ctx,
-      sender: 'Procurement@AdriaticHomes.example',
+    it('warns when the From domain is right but not authenticated (spoofed header)', async () => {
+      const f = senderFlag(await run({ address: 'procurement@adriatichomes.example', verified: false }));
+      expect(f?.reason).toMatch(/could not be authenticated/);
     });
-    expect(codes(r)).toEqual([]);
+    it.each([
+      undefined,
+      null,
+      { address: '', verified: true },
+      { address: 'not-an-address', verified: true },
+    ])('fails closed when the sender is missing or unparseable (%j)', async (sender) => {
+      expect(senderFlag(await run(sender))?.reason).toBe('The message has no usable sender address.');
+    });
+    it.each([
+      'x@attacker.example@adriatichomes.example',
+      '"x@attacker.example"@adriatichomes.example',
+      'Procurement <procurement@adriatichomes.example>',
+      'procurement@adriatichomes.example (x@attacker.example)',
+    ])('treats ambiguous addresses as unverified: %s', async (address) => {
+      expect(senderFlag(await run(verified(address)))).toBeDefined();
+    });
+    it('does not raise the sender flag when no customer is matched', async () => {
+      const r = await validateDraft(s(), draft([line('prd_bm-cem-ii-am-25', 1, 'bag')], null), ctx);
+      expect(senderFlag(r)).toBeUndefined();
+    });
   });
   it('changing a short line to an in-stock SKU clears stock_short (Review Focus 4)', async () => {
     const short = await validateDraft(

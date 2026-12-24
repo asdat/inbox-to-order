@@ -171,7 +171,7 @@ export async function processMessage(
     const validated = await validateDraft(s, outcome.proposal, {
       extracted: extracted.order,
       today,
-      sender: msg.from,
+      sender: { address: msg.from, verified: msg.senderVerified },
     });
     await trace.record({
       kind: 'validation',

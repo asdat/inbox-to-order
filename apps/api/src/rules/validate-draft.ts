@@ -12,6 +12,7 @@ import * as prices from '../db/prices';
 import * as products from '../db/products';
 import type { TenantScope } from '../db/scope';
 import * as stock from '../db/stock';
+import { senderDomain } from '../intake/sender';
 import { normaliseUnit } from './units';
 
 export const LOW_MATCH = 0.75;
@@ -23,8 +24,11 @@ export interface ValidateContext {
   extracted: ExtractedOrder | null;
   today: string;
   acknowledged?: string[];
-  /** The real From address of the message (not the model's reading of it). */
-  sender?: string | null;
+  /**
+   * The message's From address (not the model's reading of it) and whether its domain was
+   * authenticated. Missing means unknown, which is treated as unverified.
+   */
+  sender?: { address: string; verified: boolean } | null;
 }
 
 /**
@@ -63,13 +67,24 @@ export async function validateDraft(
     flag('unknown_customer', null, 'No customer account matches this sender. Pick the customer.');
   // The agent may match a customer from text in the email (a name or number), which anyone can
   // write. Only the real sender address says the order came from that customer.
-  const senderDomain = ctx.sender?.trim().toLowerCase().split('@')[1];
-  if (customer && senderDomain && !customer.emailDomains.some((d) => d.toLowerCase() === senderDomain))
-    flag(
-      'sender_unverified',
-      null,
-      `The sender ${ctx.sender!.trim()} is not on ${customer.name}'s known email domains. Check the order came from them.`,
-    );
+  // Fail closed: no customer counts as confirmed by its sender unless the From domain is
+  // authenticated and on the customer's list.
+  if (customer) {
+    const domain = senderDomain(ctx.sender?.address);
+    if (!domain) flag('sender_unverified', null, 'The message has no usable sender address.');
+    else if (!customer.emailDomains.some((d) => d.toLowerCase() === domain))
+      flag(
+        'sender_unverified',
+        null,
+        `The sender ${ctx.sender!.address.trim()} is not on ${customer.name}'s known email domains. Check the order came from them.`,
+      );
+    else if (!ctx.sender!.verified)
+      flag(
+        'sender_unverified',
+        null,
+        `The sender ${ctx.sender!.address.trim()} could not be authenticated (no DMARC pass). Check the order came from ${customer.name}.`,
+      );
+  }
 
   const lines: DraftLine[] = [];
   for (const [i, l] of proposal.lines.entries()) {
