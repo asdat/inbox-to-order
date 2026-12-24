@@ -54,6 +54,9 @@ export async function storeInbound(
       messageIdHeader: header,
       sampleId: input.sampleId,
       purpose,
+      // Our own samples and operator eval cases are trusted; email only with a DMARC pass; uploads never.
+      senderVerified:
+        source === 'sample' || purpose === 'eval' || (source === 'email' && input.senderVerified === true),
       attachments: input.attachments.map((a) => ({ filename: a.filename, mediaType: a.mediaType })),
     });
   } catch (e) {

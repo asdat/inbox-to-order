@@ -10,6 +10,7 @@ interface Case {
   id: string;
   tenant: string;
   tags: string[];
+  message: { from: string };
   expected: {
     isOrder: boolean;
     customerId: string | null;
@@ -58,6 +59,8 @@ describe('eval dataset', () => {
             ? ({ requestedDelivery: c.expected.requestedDelivery } as ExtractedOrder)
             : null,
           today: '2026-11-29',
+          // Every case is written as authenticated mail from the customer's own address.
+          sender: { address: c.message.from, verified: true },
         },
       );
       expect(out.lines.map((l) => l.sku)).toEqual(c.expected.lines.map((l) => l.sku));

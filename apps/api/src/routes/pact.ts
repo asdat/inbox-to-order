@@ -40,6 +40,7 @@ export const pactRoutes = new Hono<AppEnv>().post('/__pact/state', async (c) => 
       r2Key: messageKey('office', 'msg_pact'),
       messageIdHeader: null,
       sampleId: null,
+      senderVerified: true,
     });
     await messages.setStatus(s, 'msg_pact', 'awaiting_approval');
     await runs.insert(s, {
@@ -83,7 +84,11 @@ export const pactRoutes = new Hono<AppEnv>().post('/__pact/state', async (c) => 
         ],
         agentFlags: [],
       },
-      { extracted, today: new Date().toISOString().slice(0, 10) },
+      {
+        extracted,
+        today: new Date().toISOString().slice(0, 10),
+        sender: { address: 'office@lumenlegal.example', verified: true },
+      },
     );
     await drafts.insert(s, {
       id: 'drf_pact',
