@@ -3,7 +3,7 @@ import * as tenants from '../db/tenants';
 import type { Env } from '../env';
 import { checkLimits } from './limits';
 import { parseEmlWithHeaders } from './parse';
-import { dmarcAligned } from './sender';
+import { dmarcAligned, senderDomain } from './sender';
 import { startProcessing, storeInbound } from './store';
 
 const localPart = (addr: string) => addr.trim().toLowerCase().split('@')[0] ?? '';
@@ -30,7 +30,9 @@ export async function handleEmail(message: ForwardableEmailMessage, env: Env, _c
   if (!success) return message.setReject('Rate limited');
 
   const { input, headers } = await parseEmlWithHeaders(await new Response(message.raw).arrayBuffer());
-  const checked = await checkLimits({ ...input, senderVerified: dmarcAligned(headers, input.from) });
+  // The envelope sender must be a plain address too (no quotes, ';', spaces or comments).
+  const senderVerified = senderDomain(message.from) !== null && dmarcAligned(headers, input.from);
+  const checked = await checkLimits({ ...input, senderVerified });
   if (!checked.ok) return message.setReject(checked.reason);
 
   const s = scopeFor(env.DB, tenant.id);
