@@ -21,6 +21,25 @@ evals=$(security find-generic-password -a inbox-to-order-staging -s EVALS_TOKEN 
   || die "No EVALS_TOKEN for inbox-to-order-staging in the Keychain"
 [[ $evals != local-dev-only* ]] || die "The staging EVALS_TOKEN is the public development value"
 
+step "Production only from main"
+# Before any production secret exists. The PUT replaces the environment's settings, so reviewers and
+# the wait timer are sent back as they are.
+environment="repos/$REPO/environments/production"
+gha api "$environment" --jq '{
+    wait_timer: ([.protection_rules[]? | select(.type == "wait_timer") | .wait_timer][0] // 0),
+    prevent_self_review: ([.protection_rules[]? | select(.type == "required_reviewers") | .prevent_self_review][0] // false),
+    reviewers: [.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[] | {type, id: .reviewer.id}],
+    deployment_branch_policy: {protected_branches: false, custom_branch_policies: true}
+  }' | gha api -X PUT "$environment" --input - >/dev/null
+policies="$environment/deployment-branch-policies"
+list_policies() { gha api "$policies" --jq '.branch_policies[] | "\(.id) \(.type):\(.name)"'; }
+while read -r id name; do
+  [[ -z $id || $name == branch:main ]] || gha api -X DELETE "$policies/$id"
+done <<<"$(list_policies)"
+[[ $(list_policies) == *" branch:main"* ]] || gha api -X POST "$policies" -f name=main -f type=branch >/dev/null
+[[ $(list_policies | cut -d' ' -f2-) == branch:main ]] || die "The production branch policy is not exactly main"
+echo "✓ production accepts main only"
+
 for env in staging production; do
   step "Cloudflare token for $env"
   cloudflare_token "$env"
@@ -30,15 +49,6 @@ for env in staging production; do
 done
 printf '%s' "$evals" | gha secret set EVALS_TOKEN -R "$REPO" --env staging
 evals=""
-
-step "Production only from main"
-printf '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' \
-  | gha api -X PUT "repos/$REPO/environments/production" --input - >/dev/null
-policies="repos/$REPO/environments/production/deployment-branch-policies"
-if [[ $(gha api "$policies" --jq '[.branch_policies[].name] | index("main") != null') != true ]]; then
-  gha api -X POST "$policies" -f name=main -f type=branch >/dev/null
-fi
-echo "✓ production accepts main only"
 
 step "Protect main"
 # No pull request requirement: the playtest bot and evals-publish commit reports to main directly.
