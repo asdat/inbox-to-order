@@ -37,6 +37,17 @@ Runtime: one Cloudflare Worker (Hono API + Vue dashboard assets), D1, R2, Workfl
   API keys), the seed data and the repository's own samples and eval cases.
 - Model providers (Anthropic, OpenAI) as services; their output is not trusted.
 
+## Accepted deployment risks
+
+- **Writing to `main` deploys production.** `main` blocks force pushes and deletion but does not require
+  a pull request, because the playtest bot and the `evals-publish` job commit reports to it directly.
+  Anyone who can push to `main`, the bot included, therefore starts `deploy-prod`. Accepted while only
+  the owner and the owner's automation have write access; moving the bot to a reports branch would
+  remove its part of this risk.
+- **The staging Cloudflare token can reach production.** Cloudflare cannot limit a token to one Worker,
+  so a workflow on any branch of this repository could change the production Worker with it. Pull
+  requests from forks get no secrets.
+
 ## Out of scope
 
 - The public demo passwords (they are published on purpose) and the nightly reset.
