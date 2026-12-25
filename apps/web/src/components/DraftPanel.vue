@@ -109,7 +109,7 @@ async function reject() {
       View run trace
     </button>
   </div>
-  <div class="pb">
+  <div class="pb" style="display: grid; gap: 14px">
     <div class="kv">
       <div>Customer</div>
       <div>
@@ -145,6 +145,8 @@ async function reject() {
         <div>{{ draft.extracted.requestedDelivery }}</div></template
       >
     </div>
+    <!-- Above the lines on purpose: after a run of clean orders people skim, and doubts below get missed. -->
+    <FlagList :flags="draft.flags" :can-write="editable" :busy="busy" @acknowledge="acknowledge" />
   </div>
   <div class="tablewrap">
     <table>
@@ -215,7 +217,6 @@ async function reject() {
     </table>
   </div>
   <div class="pb" style="display: grid; gap: 14px">
-    <FlagList :flags="draft.flags" :can-write="editable" :busy="busy" @acknowledge="acknowledge" />
     <div v-if="error" class="err" role="alert">{{ error }}</div>
 
     <ApproveDialog

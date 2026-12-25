@@ -67,6 +67,15 @@ describe('DraftPanel', () => {
     expect(w.text()).toContain('Pick a customer');
   });
 
+  it('shows the doubts above the order lines, where they are hard to skip', () => {
+    const w = mount(DraftPanel, {
+      props: { draft: draft([flag('low_match', 1, 'warn')], lumen), canWrite: true },
+    });
+    const html = w.html();
+    expect(html.indexOf('data-test="flag-low_match:1"')).toBeGreaterThan(-1);
+    expect(html.indexOf('data-test="flag-low_match:1"')).toBeLessThan(html.indexOf('<table'));
+  });
+
   it('enables Approve for a rep when only warn flags remain', () => {
     const w = mount(DraftPanel, {
       props: { draft: draft([flag('stock_short', 0, 'warn')], lumen), canWrite: true },
