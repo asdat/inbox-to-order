@@ -65,7 +65,11 @@ jobs:
   # Secrets live on GitHub *environments*, never on the repository (scripts/ci-secrets.sh sets them up):
   #   staging    -> CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, EVALS_TOKEN (the staging Worker's
   #                 token, never production's); variable STAGING_URL.
-  #   production -> its own CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID; only `main` may use it.
+  #   production -> its own CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID; only jobs on `main`
+  #                 can read this environment's secrets.
+  # This does not isolate production from staging: Cloudflare cannot scope a token to one Worker, so
+  # the staging token, which any branch of this repository can use, could technically change the
+  # production Worker too.
   # PR code runs with the staging credentials, so only same-repository PRs deploy (forks get no
   # secrets anyway); add required reviewers on `staging` if outside collaborators can push.
   deploy-staging:
