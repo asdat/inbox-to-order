@@ -40,7 +40,8 @@ Runtime: one Cloudflare Worker (Hono API + Vue dashboard assets), D1, R2, Workfl
 ## Out of scope
 
 - The public demo passwords (they are published on purpose) and the nightly reset.
-- Spending the daily model budget ($2) or the per-user rate limits through normal use.
+- Spending the daily model budget ($2), the per-user rate limits or the shared limit of 6 agent runs a
+  minute through normal use.
 - Email deliverability: replies are recorded, never sent.
 - `prototype/index.html` (a static mock-up with fake data) and `scripts/*.sh` (owner-run setup).
 - Findings that need a compromised Cloudflare account, worker secret or CI environment.

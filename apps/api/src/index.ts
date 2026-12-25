@@ -1,7 +1,7 @@
 import { createApp } from './app';
 import type { Env } from './env';
 import { resetDemo } from './demo/reset';
-import { httpsRedirect, withSecurityHeaders } from './edge';
+import { devSecretsOnPublicHost, httpsRedirect, withSecurityHeaders } from './edge';
 import { handleEmail } from './intake/email-handler';
 
 export { ProcessOrderWorkflow } from './pipeline/workflow';
@@ -12,6 +12,8 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext) {
     const redirect = httpsRedirect(req);
     if (redirect) return redirect;
+    const refused = devSecretsOnPublicHost(req, env);
+    if (refused) return withSecurityHeaders(refused);
     const { pathname } = new URL(req.url);
     const res = pathname.startsWith('/api/') ? await app.fetch(req, env, ctx) : await env.ASSETS.fetch(req);
     return withSecurityHeaders(res);

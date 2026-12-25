@@ -61,6 +61,7 @@ export async function resetDemo(env: Env): Promise<void> {
   const ids = (await tenants.list(env.DB)).map((t) => t.id);
   await applySeed(env.DB);
   await env.DB.prepare("DELETE FROM llm_spend WHERE day < date('now')").run();
+  await env.DB.prepare("DELETE FROM run_slots WHERE minute < date('now')").run();
   await wipeFiles(env, [...new Set([...ids, ...(await tenants.list(env.DB)).map((t) => t.id)])]);
   await insertHistory(env);
   for (const t of await tenants.list(env.DB)) await indexCatalog(env, t.id);

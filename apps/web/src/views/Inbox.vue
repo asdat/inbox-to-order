@@ -120,7 +120,6 @@ async function onApproved(r: { orderId: string; number: string }) {
     <section class="panel">
       <div class="ph">
         <h2>Inbox</h2>
-        <span class="mute mono" style="font-size: 12px">{{ tenant?.inboxAddress }}</span>
         <span class="spacer"></span>
         <template v-if="canWrite">
           <div class="menu">
@@ -139,8 +138,19 @@ async function onApproved(r: { orderId: string; number: string }) {
           <button class="btn sm" @click="uploading = !uploading">Upload</button>
         </template>
       </div>
+      <p class="public-note" role="note" data-test="public-notice">
+        <b>Public demo.</b> Anyone can read what is uploaded here or sent to
+        <span class="mono">{{ tenant?.inboxAddress }}</span> until the nightly reset at 03:00 UTC. Use made-up
+        data only.
+      </p>
       <form v-if="uploading" class="pb upload" @submit.prevent="upload">
         <div class="label">Upload an order</div>
+        <div class="flag bad" role="note">
+          <span class="t"
+            >Do not upload real orders, names, addresses or prices. This is an open demo and every visitor
+            sees this inbox.</span
+          >
+        </div>
         <input name="from" type="email" placeholder="From (sender email)" aria-label="From" />
         <input name="subject" placeholder="Subject" aria-label="Subject" />
         <textarea name="text" placeholder="Paste the email text" aria-label="Email text"></textarea>
