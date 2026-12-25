@@ -1,7 +1,7 @@
 import { scopeFor } from '../db/scope';
 import * as tenants from '../db/tenants';
 import type { Env } from '../env';
-import { BUSY, takeRunSlot } from '../pipeline/run-limit';
+import { BUSY, releaseRunSlot, takeRunSlot } from '../pipeline/run-limit';
 import { checkLimits } from './limits';
 import { parseEmlWithHeaders } from './parse';
 import { dmarcAligned, senderDomain } from './sender';
@@ -36,8 +36,10 @@ export async function handleEmail(message: ForwardableEmailMessage, env: Env, _c
   const checked = await checkLimits({ ...input, senderVerified });
   if (!checked.ok) return message.setReject(checked.reason);
 
-  if (!(await takeRunSlot(env))) return message.setReject(BUSY);
+  const slot = await takeRunSlot(env);
+  if (slot === null) return message.setReject(BUSY);
   const s = scopeFor(env.DB, tenant.id);
   const res = await storeInbound(env, s, checked.input, 'email');
-  if (!res.duplicate) await startProcessing(env, tenant.id, res.messageId);
+  if (res.duplicate) await releaseRunSlot(env, slot);
+  else await startProcessing(env, tenant.id, res.messageId);
 }

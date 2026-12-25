@@ -6,7 +6,7 @@ import { checkLimits } from '../intake/limits';
 import { parseEml, safeName, type InboundInput } from '../intake/parse';
 import { startProcessing, storeInbound } from '../intake/store';
 import { limitBy } from '../demo/ratelimit';
-import { requireRunSlot } from '../pipeline/run-limit';
+import { releaseRunSlot, requireRunSlot } from '../pipeline/run-limit';
 import { SAMPLES } from '../samples';
 
 async function fromForm(form: FormData): Promise<InboundInput | null> {
@@ -47,9 +47,10 @@ export const intakeRoutes = new Hono<AppEnv>()
       if (!input) fail(400, 'Attach an .eml file, a PDF, or paste the order text');
       const checked = await checkLimits(input);
       if (!checked.ok) fail(checked.status, checked.reason);
-      await requireRunSlot(c.env);
+      const slot = await requireRunSlot(c.env);
       const res = await storeInbound(c.env, c.var.scope, checked.input, 'upload');
-      if (!res.duplicate) await startProcessing(c.env, c.var.scope.tenantId, res.messageId);
+      if (res.duplicate) await releaseRunSlot(c.env, slot);
+      else await startProcessing(c.env, c.var.scope.tenantId, res.messageId);
       return c.json(res);
     },
   )
@@ -72,9 +73,10 @@ export const intakeRoutes = new Hono<AppEnv>()
     async (c) => {
       const sample = SAMPLES.find((s) => s.id === c.req.param('id') && s.tenantId === c.var.scope.tenantId);
       if (!sample) fail(404, 'Sample not found');
-      await requireRunSlot(c.env);
+      const slot = await requireRunSlot(c.env);
       const res = await storeInbound(c.env, c.var.scope, sample.input, 'sample');
-      if (!res.duplicate) await startProcessing(c.env, c.var.scope.tenantId, res.messageId);
+      if (res.duplicate) await releaseRunSlot(c.env, slot);
+      else await startProcessing(c.env, c.var.scope.tenantId, res.messageId);
       return c.json(res);
     },
   );

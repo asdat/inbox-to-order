@@ -7,7 +7,7 @@ import * as drafts from '../db/drafts';
 import * as messages from '../db/messages';
 import { fail } from '../http';
 import { startProcessing } from '../intake/store';
-import { requireRunSlot } from '../pipeline/run-limit';
+import { releaseRunSlot, requireRunSlot } from '../pipeline/run-limit';
 
 const RERUNNABLE = [
   'failed',
@@ -26,10 +26,14 @@ export const messageRoutes = new Hono<AppEnv>()
     if (!success) fail(429, 'Too many re-runs, try again in a minute');
     const msg = await messages.get(c.var.scope, c.req.param('id'));
     if (!msg || msg.purpose !== 'prod') fail(404, 'Message not found');
-    await requireRunSlot(c.env);
+    const refused = () => fail(409, `A ${msg.status} message cannot be re-run`);
+    if (!(RERUNNABLE as readonly string[]).includes(msg.status)) refused();
+    const slot = await requireRunSlot(c.env);
     // Only finished, unapproved messages can be re-run; the check and the change are one statement.
-    if (!(await messages.transition(c.var.scope, msg.id, [...RERUNNABLE], 'received')))
-      fail(409, `A ${msg.status} message cannot be re-run`);
+    if (!(await messages.transition(c.var.scope, msg.id, [...RERUNNABLE], 'received'))) {
+      await releaseRunSlot(c.env, slot);
+      refused();
+    }
     // Retire the open draft now, so it cannot be approved while the new run works.
     await drafts.supersedeOpen(c.var.scope, msg.id);
     await startProcessing(
