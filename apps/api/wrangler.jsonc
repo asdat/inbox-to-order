@@ -31,7 +31,13 @@
     { "name": "process-order", "binding": "PROCESS_ORDER", "class_name": "ProcessOrderWorkflow" },
   ],
   "triggers": { "crons": ["0 3 * * *"] },
-  "vars": { "DAILY_BUDGET_USD": "2", "INTAKE_ALLOWLIST": "", "LLM_FAKE": "0", "PACT_MODE": "0" },
+  "vars": {
+    "DAILY_BUDGET_USD": "2",
+    "RUNS_PER_MINUTE": "6",
+    "INTAKE_ALLOWLIST": "",
+    "LLM_FAKE": "0",
+    "PACT_MODE": "0",
+  },
   // Top level = local dev and tests (no remote-only bindings). Deploy with --env production|staging.
   "env": {
     "production": {
@@ -56,7 +62,13 @@
         { "name": "process-order", "binding": "PROCESS_ORDER", "class_name": "ProcessOrderWorkflow" },
       ],
       "triggers": { "crons": ["0 3 * * *"] },
-      "vars": { "DAILY_BUDGET_USD": "2", "INTAKE_ALLOWLIST": "", "LLM_FAKE": "0", "PACT_MODE": "0" },
+      "vars": {
+        "DAILY_BUDGET_USD": "2",
+        "RUNS_PER_MINUTE": "6",
+        "INTAKE_ALLOWLIST": "",
+        "LLM_FAKE": "0",
+        "PACT_MODE": "0",
+      },
     },
     "staging": {
       "name": "inbox-to-order-staging",
@@ -79,7 +91,13 @@
         { "name": "process-order-staging", "binding": "PROCESS_ORDER", "class_name": "ProcessOrderWorkflow" },
       ],
       "triggers": { "crons": ["0 3 * * *"] },
-      "vars": { "DAILY_BUDGET_USD": "1", "INTAKE_ALLOWLIST": "", "LLM_FAKE": "0", "PACT_MODE": "0" },
+      "vars": {
+        "DAILY_BUDGET_USD": "1",
+        "RUNS_PER_MINUTE": "6",
+        "INTAKE_ALLOWLIST": "",
+        "LLM_FAKE": "0",
+        "PACT_MODE": "0",
+      },
     },
   },
 }

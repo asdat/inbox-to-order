@@ -770,6 +770,16 @@ a {
   white-space: nowrap;
   min-width: 0;
 }
+.public-note {
+  margin: 0;
+  padding: 9px 14px;
+  font-size: 12.5px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--line);
+}
+.public-note .mono {
+  overflow-wrap: anywhere;
+}
 .upload {
   display: grid;
   gap: 8px;
