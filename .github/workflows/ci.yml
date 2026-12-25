@@ -5,7 +5,7 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Read-only by default; evals-full asks for contents: write itself to commit the README table.
+# Read-only by default. Only evals-publish may write, and it runs no code from this repository.
 permissions:
   contents: read
 
@@ -13,8 +13,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
@@ -27,8 +29,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: check
     steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
@@ -41,8 +45,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: check
     steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
@@ -50,18 +56,18 @@ jobs:
         working-directory: apps/web
       - run: bun run --filter web e2e
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-traces
           path: apps/web/test-results/
           retention-days: 7
 
-  # Secrets live on GitHub *environments*, not the repository:
-  #   staging    -> CLOUDFLARE_API_TOKEN (Workers + D1 edit only), CLOUDFLARE_ACCOUNT_ID, EVALS_TOKEN
-  #                 (the staging worker's token, never production's); variable STAGING_URL.
-  #   production -> CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID; protect it with required reviewers.
+  # Secrets live on GitHub *environments*, never on the repository (scripts/ci-secrets.sh sets them up):
+  #   staging    -> CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, EVALS_TOKEN (the staging Worker's
+  #                 token, never production's); variable STAGING_URL.
+  #   production -> its own CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID; only `main` may use it.
   # PR code runs with the staging credentials, so only same-repository PRs deploy (forks get no
-  # secrets anyway); add required reviewers on `staging` too if outside collaborators can push.
+  # secrets anyway); add required reviewers on `staging` if outside collaborators can push.
   deploy-staging:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -69,8 +75,10 @@ jobs:
     concurrency: staging
     environment: staging
     steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
@@ -86,8 +94,10 @@ jobs:
     concurrency: staging
     environment: staging
     steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
@@ -95,7 +105,7 @@ jobs:
         env:
           EVALS_TOKEN: ${{ secrets.EVALS_TOKEN }}
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: eval-report-pr
           path: evals/reports/latest.*
@@ -107,8 +117,10 @@ jobs:
     concurrency: production
     environment: production
     steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
@@ -117,18 +129,18 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-  # Full matrix against staging (never production); publishes and updates the README table.
+  # Full matrix against staging (never production). Renders the README table; evals-publish commits it.
   evals-full:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     needs: [check]
     concurrency: staging
     environment: staging
-    permissions:
-      contents: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
@@ -138,7 +150,32 @@ jobs:
         env:
           EVALS_TOKEN: ${{ secrets.EVALS_TOKEN }}
       - run: bun evals/src/readme-table.ts
-      - run: |
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eval-publish
+          path: |
+            README.md
+            evals/reports/published.json
+
+  # The only job that can write to the repository: git commands on two data files, no installs or scripts.
+  evals-publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: evals-full
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: eval-publish
+          path: ${{ runner.temp }}/eval-publish
+      - env:
+          SRC: ${{ runner.temp }}/eval-publish
+        run: |
+          mkdir -p evals/reports
+          cp "$SRC/README.md" README.md
+          cp "$SRC/evals/reports/published.json" evals/reports/published.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add README.md evals/reports/published.json

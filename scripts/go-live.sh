@@ -1,132 +1,105 @@
 #!/usr/bin/env bash
-# Switches the live demo from scripted answers to real models, in one run.
+# Switches the live demo from scripted answers to real models.
 #
 #   ./scripts/go-live.sh
 #
-# It asks for three values (typed hidden, never echoed or written to git):
-#   - Anthropic API key, OpenAI API key
-#   - a Cloudflare API token for CI deploys (Enter to skip)
-# Then it:
-#   1. stores the model keys as Worker secrets on production and staging;
-#   2. stores the Cloudflare token as the CLOUDFLARE_API_TOKEN repo secret;
-#   3. records the demo history from real model runs on a local Worker;
-#   4. deploys staging and production with real models;
-#   5. resets the production and staging demo data and checks one sample end to end;
-#   6. commits the recorded history and pushes it to the PR branch.
+# Run it on an up-to-date, clean `main`, after ./scripts/ci-secrets.sh. It opens the pages where you
+# create each key; you click "Create" and "Copy", the script reads the clipboard. Then it:
+#   1. stores the model keys as Worker secrets on staging and production;
+#   2. records the demo history from real model runs on a local Worker (a few cents);
+#   3. opens a pull request with the recorded history.
+# Merging that pull request deploys production through CI. Nothing secret is printed or committed.
 #
-# Needs: bun, gha (gh logged in as the repo owner), macOS Keychain entries
-# inbox-to-order-production / inbox-to-order-staging with EVALS_TOKEN.
+# Cloudflare access: the wrangler login if it is the ASDAT account, otherwise a temporary token.
 set -euo pipefail
-
-REPO=asdat/inbox-to-order
-PROD=https://orders.asdat.dev
-STAGING=https://inbox-to-order-staging.asdat.workers.dev
+source "$(dirname "$0")/lib.sh"
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 API="$ROOT/apps/api"
-LOG="$ROOT/.wrangler-go-live.log"
+PORT=8787
+WORK=$(mktemp -d)
+chmod 700 "$WORK"
+DEV=""
+cleanup() {
+  [[ -z $DEV ]] || kill "$DEV" 2>/dev/null || true
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
 
-step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
-die() { printf '\033[31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
-
-for cmd in bun gha security curl; do command -v "$cmd" >/dev/null || die "$cmd is not installed"; done
+need bun gha curl python3 pbpaste pbcopy openssl
 gha auth status >/dev/null 2>&1 || die "gha is not logged in"
-ACCOUNT_ID=6f45a47717bd2226c0f04e1a927012c2
-(cd "$API" && bunx wrangler whoami 2>/dev/null | grep -q "$ACCOUNT_ID") \
-  || die "wrangler is not logged into the ASDAT Cloudflare account ($ACCOUNT_ID). Run: bunx wrangler login"
+cd "$ROOT"
+[[ -z $(git status --porcelain --untracked-files=no) ]] || die "Commit or stash your changes first"
+git fetch -q origin main
+[[ $(git rev-parse HEAD) == $(git rev-parse origin/main) ]] || die "Check out the latest main first"
+! curl -s "http://localhost:$PORT/" -o /dev/null || die "Port $PORT is busy, stop the local server first"
+bun install --frozen-lockfile >/dev/null
 
-step "Keys"
-read -rsp "Anthropic API key: " ANTHROPIC_API_KEY; echo
-read -rsp "OpenAI API key: " OPENAI_API_KEY; echo
-[[ $ANTHROPIC_API_KEY == sk-ant-* ]] || die "That does not look like an Anthropic key (sk-ant-…)"
-[[ $OPENAI_API_KEY == sk-* ]] || die "That does not look like an OpenAI key (sk-…)"
-echo "Cloudflare API token for CI: press Enter to skip, then run ./scripts/cf-ci-token.sh to create it."
-read -rsp "Cloudflare API token (Enter to skip): " CF_TOKEN; echo
-
-curl -sf https://api.anthropic.com/v1/models -H "x-api-key: $ANTHROPIC_API_KEY" \
-  -H 'anthropic-version: 2023-06-01' >/dev/null || die "Anthropic rejected the key"
-curl -sf https://api.openai.com/v1/models -H "Authorization: Bearer $OPENAI_API_KEY" >/dev/null \
-  || die "OpenAI rejected the key"
-if [[ -n $CF_TOKEN ]]; then
-  curl -sf https://api.cloudflare.com/client/v4/user/tokens/verify -H "Authorization: Bearer $CF_TOKEN" \
-    | grep -q '"active"' || die "Cloudflare rejected the token"
+step "Cloudflare access"
+cd "$API"
+if bunx wrangler whoami 2>/dev/null | grep -q "$ACCOUNT_ID"; then
+  echo "✓ wrangler is logged into the ASDAT account"
+else
+  cloudflare_token go-live-temporary
+  export CLOUDFLARE_API_TOKEN=$COPIED CLOUDFLARE_ACCOUNT_ID=$ACCOUNT_ID
 fi
-echo "✓ keys accepted"
+
+step "Anthropic key"
+echo "In Chrome: Create Key → Copy."
+open_chrome https://platform.claude.com/settings/keys
+from_clipboard '^sk-ant-[A-Za-z0-9_-]{20,}$'
+ANTHROPIC=$COPIED
+http_ok https://api.anthropic.com/v1/models "x-api-key: $ANTHROPIC" 'anthropic-version: 2023-06-01' \
+  || die "Anthropic rejected the key"
+echo "✓ accepted"
+
+step "OpenAI key"
+echo "In Chrome: Create new secret key → Copy."
+open_chrome https://platform.openai.com/api-keys
+from_clipboard '^sk-[A-Za-z0-9_-]{20,}$'
+[[ $COPIED != sk-ant-* ]] || die "That is an Anthropic key"
+OPENAI=$COPIED
+COPIED=""
+http_ok https://api.openai.com/v1/models "Authorization: Bearer $OPENAI" || die "OpenAI rejected the key"
+echo "✓ accepted"
 
 step "Worker secrets"
-cd "$API"
-for env in production staging; do
-  printf '%s' "$ANTHROPIC_API_KEY" | bunx wrangler secret put ANTHROPIC_API_KEY --env "$env" >/dev/null
-  printf '%s' "$OPENAI_API_KEY" | bunx wrangler secret put OPENAI_API_KEY --env "$env" >/dev/null
+for env in staging production; do
+  printf '%s' "$ANTHROPIC" | bunx wrangler secret put ANTHROPIC_API_KEY --env "$env" >/dev/null
+  printf '%s' "$OPENAI" | bunx wrangler secret put OPENAI_API_KEY --env "$env" >/dev/null
   echo "✓ $env"
 done
 
-if [[ -n $CF_TOKEN ]]; then
-  step "Repo secret"
-  printf '%s' "$CF_TOKEN" | gha secret set CLOUDFLARE_API_TOKEN -R "$REPO"
-  echo "✓ CLOUDFLARE_API_TOKEN"
-fi
-
 step "Record the demo history with real models"
-touch .dev.vars
-grep -vE '^(ANTHROPIC_API_KEY|OPENAI_API_KEY)=' .dev.vars > .dev.vars.tmp || true
-{ cat .dev.vars.tmp; echo "ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY"; echo "OPENAI_API_KEY=$OPENAI_API_KEY"; } > .dev.vars
-rm .dev.vars.tmp
-chmod 600 .dev.vars
+(
+  umask 077
+  printf 'ANTHROPIC_API_KEY=%s\nOPENAI_API_KEY=%s\nSESSION_SECRET=%s\nEVALS_TOKEN=%s\n' \
+    "$ANTHROPIC" "$OPENAI" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" >"$WORK/dev.env"
+)
 bun run --cwd ../web build >/dev/null
 bun run seed:local >/dev/null
-bunx wrangler dev --port 8787 >"$LOG" 2>&1 &
+bunx wrangler dev --port "$PORT" --env-file "$WORK/dev.env" >"$WORK/dev.log" 2>&1 &
 DEV=$!
-trap 'kill $DEV 2>/dev/null || true' EXIT
-for _ in $(seq 1 60); do curl -sf http://localhost:8787/ >/dev/null && break; sleep 1; done
-curl -sf http://localhost:8787/ >/dev/null || die "local Worker did not start, see $LOG"
-bun run capture-history --target http://localhost:8787 --mode live
-kill $DEV; trap - EXIT
+for _ in $(seq 1 60); do
+  ! curl -sf "http://localhost:$PORT/api/health" -o /dev/null || break
+  sleep 1
+done
+curl -sf "http://localhost:$PORT/api/health" -o /dev/null || { tail -20 "$WORK/dev.log"; die "The local Worker did not start"; }
+bun run capture-history --target "http://localhost:$PORT" --mode live
+kill "$DEV"
+DEV=""
 bun run check-deployable
 
-step "Deploy staging and production"
-bun run deploy:staging 2>&1 | tail -3
-bun run deploy:production 2>&1 | tail -3
-
-step "Reset demo data"
-reset() { # url keychain-account
-  local token; token=$(security find-generic-password -a "$2" -s EVALS_TOKEN -w)
-  for path in reset reindex; do
-    curl -sf -X POST "$1/api/admin/$path" -H "Authorization: Bearer $token" \
-      -H 'content-type: application/json' -d '{}' >/dev/null || die "$1 admin/$path failed"
-  done
-  echo "✓ $1"
-}
-reset "$PROD" inbox-to-order-production
-reset "$STAGING" inbox-to-order-staging
-
-step "Smoke test on production"
-JAR=$(mktemp)
-curl -sf -c "$JAR" -H 'content-type: application/json' \
-  -d '{"email":"rep@office.demo","password":"demo-orders-2026"}' "$PROD/api/auth/login" >/dev/null
-ID=$(curl -sf -b "$JAR" -X POST -H 'content-type: application/json' -d '{}' \
-  "$PROD/api/samples/of-clean-1/send" | bun -e 'console.log(JSON.parse(await Bun.stdin.text()).messageId)')
-STATUS=received
-for _ in $(seq 1 40); do
-  STATUS=$(curl -sf -b "$JAR" "$PROD/api/messages/$ID" \
-    | bun -e 'console.log(JSON.parse(await Bun.stdin.text()).message.status)')
-  [[ $STATUS == received || $STATUS == processing ]] || break
-  sleep 3
-done
-rm -f "$JAR"
-[[ $STATUS == awaiting_approval ]] || die "sample ended as '$STATUS' (expected awaiting_approval)"
-echo "✓ a sample became a draft on real models"
-
-step "Commit the recorded history"
+step "Pull request"
 cd "$ROOT"
+bunx prettier --write apps/api/src/demo/history.ts >/dev/null
+branch="chore/live-history-$(date +%Y%m%d-%H%M)"
+git switch -qc "$branch"
 git add apps/api/src/demo/history.ts
-if git diff --cached --quiet; then
-  echo "history unchanged"
-else
-  git commit -qm "chore: record the demo history from real model runs
+git commit -qm "chore: record the demo history from real model runs"
+git push -qu origin "$branch"
+gha pr create -R "$REPO" --base main --head "$branch" \
+  --title "Record the demo history from real model runs" \
+  --body "Replaces the scripted demo history with four real model runs, which unblocks the production deploy. Merging deploys https://orders.asdat.dev."
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
-  git push -q
-  echo "✓ pushed"
-fi
-
-printf '\n\033[32mDone. %s now runs on real models.\033[0m\n' "$PROD"
+printf '\n\033[32mDone. When CI is green, merge the pull request: that deploys production.\033[0m\n'
+[[ -z ${CLOUDFLARE_API_TOKEN:-} ]] || echo "Then delete the token inbox-to-order-ci-go-live-temporary at https://dash.cloudflare.com/profile/api-tokens"
