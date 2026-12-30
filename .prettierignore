@@ -11,3 +11,6 @@ playwright-report/
 
 # Bot playtest reports land on main from outside this repo's tooling.
 docs/playtests
+
+# Shared motion standard, copied as is.
+apps/web/src/motion.css

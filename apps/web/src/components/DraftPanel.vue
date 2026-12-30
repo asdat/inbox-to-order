@@ -219,46 +219,51 @@ async function reject() {
   <div class="pb" style="display: grid; gap: 14px">
     <div v-if="error" class="err" role="alert">{{ error }}</div>
 
-    <ApproveDialog
-      v-if="approving"
-      :draft="draft"
-      @cancel="approving = false"
-      @done="(r) => emit('approved', r)"
-    />
-    <div v-else-if="rejecting" class="confirm">
-      <label for="reject-reason"><b>Why reject this draft?</b> The reason is kept with the draft.</label>
-      <input
-        id="reject-reason"
-        v-model="reason"
-        maxlength="500"
-        style="
-          border: 1px solid var(--line);
-          border-radius: 6px;
-          padding: 6px 8px;
-          background: var(--surface);
-        "
-      />
-      <div class="actions">
-        <button class="btn" @click="rejecting = false">Cancel</button>
-        <button class="btn dg" :disabled="!reason.trim() || busy" @click="reject">Reject draft</button>
-      </div>
+    <!-- The old and the new block share one grid cell while they cross-fade, so nothing waits. -->
+    <div class="swap">
+      <Transition name="rise">
+        <ApproveDialog
+          v-if="approving"
+          :draft="draft"
+          @cancel="approving = false"
+          @done="(r) => emit('approved', r)"
+        />
+        <div v-else-if="rejecting" class="confirm">
+          <label for="reject-reason"><b>Why reject this draft?</b> The reason is kept with the draft.</label>
+          <input
+            id="reject-reason"
+            v-model="reason"
+            maxlength="500"
+            style="
+              border: 1px solid var(--line);
+              border-radius: 6px;
+              padding: 6px 8px;
+              background: var(--surface);
+            "
+          />
+          <div class="actions">
+            <button class="btn" @click="rejecting = false">Cancel</button>
+            <button class="btn dg" :disabled="!reason.trim() || busy" @click="reject">Reject draft</button>
+          </div>
+        </div>
+        <div v-else-if="draft.status === 'awaiting_approval'" style="display: grid; gap: 14px">
+          <div class="actions">
+            <button v-if="editable" class="btn dg" :disabled="busy" @click="rejecting = true">Reject</button>
+            <button
+              class="btn pr"
+              data-test="approve"
+              :disabled="!canApprove"
+              :title="approveHint"
+              @click="approving = true"
+            >
+              Approve…
+            </button>
+          </div>
+          <div v-if="approveHint" class="mute" style="text-align: right; font-size: 12.5px">
+            {{ approveHint }}
+          </div>
+        </div>
+      </Transition>
     </div>
-    <template v-else-if="draft.status === 'awaiting_approval'">
-      <div class="actions">
-        <button v-if="editable" class="btn dg" :disabled="busy" @click="rejecting = true">Reject</button>
-        <button
-          class="btn pr"
-          data-test="approve"
-          :disabled="!canApprove"
-          :title="approveHint"
-          @click="approving = true"
-        >
-          Approve…
-        </button>
-      </div>
-      <div v-if="approveHint" class="mute" style="text-align: right; font-size: 12.5px">
-        {{ approveHint }}
-      </div>
-    </template>
   </div>
 </template>
