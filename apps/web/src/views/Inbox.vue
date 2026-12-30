@@ -6,11 +6,13 @@ import { api, ApiError } from '../api/client';
 import DraftPanel from '../components/DraftPanel.vue';
 import StepRow from '../components/StepRow.vue';
 import { useMe } from '../composables/useMe';
+import { useToast } from '../composables/useToast';
 import { fmtAgo, fmtSec, fmtUsd, providerName, STATUS } from '../format';
 
 const route = useRoute();
 const router = useRouter();
 const { me, tenant, canWrite } = useMe();
+const { flash } = useToast();
 
 const list = ref<MessageListItem[]>([]);
 const detail = ref<MessageDetail | null>(null);
@@ -18,7 +20,6 @@ const liveRun = ref<RunDTO | null>(null);
 const samples = ref<SampleDTO[]>([]);
 const menu = ref(false);
 const uploading = ref(false);
-const toast = ref('');
 const error = ref('');
 const rerunWith = ref<ProviderId>('anthropic');
 
@@ -38,10 +39,6 @@ const EXPLAIN: Record<string, string> = {
 };
 
 let timer: ReturnType<typeof setTimeout> | undefined;
-function flash(msg: string) {
-  toast.value = msg;
-  setTimeout(() => (toast.value = ''), 3500);
-}
 async function loadList() {
   list.value = await api.messages();
 }
@@ -110,8 +107,8 @@ function onUpdate(d: DraftDTO) {
   detail.value = { ...detail.value, drafts: detail.value.drafts.map((x) => (x.id === d.id ? d : x)) };
 }
 async function onApproved(r: { orderId: string; number: string }) {
-  flash(`Order ${r.number} created.`);
   await router.push(`/orders/${r.orderId}`);
+  flash(`Order ${r.number} created.`);
 }
 </script>
 
@@ -258,5 +255,4 @@ async function onApproved(r: { orderId: string; number: string }) {
     </section>
     <section v-else class="panel"><div class="empty">Choose an email from the list.</div></section>
   </div>
-  <div v-if="toast" class="toast" role="status">{{ toast }}</div>
 </template>

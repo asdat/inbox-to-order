@@ -3,9 +3,11 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import HeaderBar from './components/HeaderBar.vue';
 import { useMe } from './composables/useMe';
+import { useToast } from './composables/useToast';
 
 const route = useRoute();
 const { me } = useMe();
+const { toast } = useToast();
 const showHeader = computed(() => !route.meta.public && me.value);
 </script>
 
@@ -19,4 +21,9 @@ const showHeader = computed(() => !route.meta.public && me.value);
   <footer class="wrap">
     Built by <a href="https://asdat.info" target="_blank" rel="noopener">ASDAT</a> · Inbox-to-Order
   </footer>
+  <div class="toasts" role="status">
+    <Transition name="rise"
+      ><div v-if="toast" :key="toast" class="toast">{{ toast }}</div></Transition
+    >
+  </div>
 </template>

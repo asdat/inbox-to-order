@@ -32,6 +32,7 @@ test('the rep approves and sees order OL-1001 with its reply', async ({ page }) 
   await page.getByRole('button', { name: 'Approve…' }).click();
   await page.getByRole('button', { name: 'Approve and create order' }).click();
   await expect(page).toHaveURL(/\/orders\//);
+  await expect(page.getByRole('status')).toHaveText('Order OL-1001 created.');
   await expect(page.getByRole('heading', { name: 'Order OL-1001' })).toBeVisible();
   await expect(page.getByLabel('Reply body')).toHaveValue(/OL-1001/);
 });

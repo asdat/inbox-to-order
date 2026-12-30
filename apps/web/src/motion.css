@@ -1,0 +1,79 @@
+/* ASDAT motion standard v1. Source of truth: hq/brand/motion/. Copy into the product, do not edit per product.
+   No runtime dependency. Rules and usage: README.md next to this file. */
+:root {
+  --m-press: 100ms;  /* finger or cursor down */
+  --m-state: 160ms;  /* toggle, tab, hover, colour */
+  --m-enter: 240ms;  /* sheet, dialog, list item appears */
+  --m-exit: 140ms;   /* the same things leave: always faster than they came */
+  --m-spring-t: 360ms;
+
+  --m-ease-state: cubic-bezier(0.2, 0, 0, 1);
+  --m-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --m-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  /* Spring with stiffness 420, damping 32, mass 1: 2% overshoot. The same numbers go into a JS library if one is ever used. */
+  --m-spring: linear(0, 0.056, 0.184, 0.34, 0.494, 0.633, 0.749, 0.839, 0.907, 0.954, 0.986, 1.005, 1.015, 1.019, 1.02, 1.018, 1.015, 1.012, 1.009, 1.006, 1);
+
+  --m-shift: 12px;   /* the longest ordinary travel */
+}
+
+/* Buttons, chips, cards that react to a press. */
+.m-press { transition: scale var(--m-press) ease-out; }
+.m-press:active:not(:disabled) { scale: 0.98; }
+
+/* A list item or a message that has just appeared. Do not put it on a whole page of content. */
+.m-in { animation: m-in var(--m-enter) var(--m-ease-enter) both; }
+@keyframes m-in { from { opacity: 0; translate: 0 var(--m-shift); } }
+
+/* One soft flash on a value or row that the server has just changed. Set --m-flash to a soft brand colour. */
+.m-flash { animation: m-flash 900ms ease-out; }
+@keyframes m-flash { from { background-color: var(--m-flash, rgb(255 209 46 / 0.35)); } }
+
+/* Native <dialog class="m-dialog"> opened with showModal(): focus stays inside, Esc closes it, and it animates both ways.
+   Add m-sheet for a panel that comes from the bottom edge. */
+.m-dialog {
+  opacity: 0;
+  translate: 0 var(--m-shift);
+  transition:
+    opacity var(--m-exit) var(--m-ease-exit),
+    translate var(--m-exit) var(--m-ease-exit),
+    overlay var(--m-exit) allow-discrete,
+    display var(--m-exit) allow-discrete;
+}
+.m-dialog.m-sheet { translate: 0 100%; }
+.m-dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+  transition-duration: var(--m-enter);
+  transition-timing-function: var(--m-ease-enter);
+}
+.m-dialog.m-sheet[open] { transition-duration: var(--m-spring-t); }
+@starting-style {
+  .m-dialog[open] { opacity: 0; translate: 0 var(--m-shift); }
+  .m-dialog.m-sheet[open] { translate: 0 100%; }
+}
+.m-dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+  opacity: 0;
+  transition:
+    opacity var(--m-exit) linear,
+    overlay var(--m-exit) allow-discrete,
+    display var(--m-exit) allow-discrete;
+}
+.m-dialog[open]::backdrop { opacity: 1; transition-duration: var(--m-enter); }
+@starting-style { .m-dialog[open]::backdrop { opacity: 0; } }
+
+/* Page and tab changes through the View Transitions API: a short cross-fade. */
+::view-transition-old(root) { animation-duration: var(--m-exit); }
+::view-transition-new(root) { animation-duration: var(--m-state); }
+
+/* Reduced motion: nothing travels or scales, but every state change stays visible. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --m-shift: 0px; }
+  .m-press:active:not(:disabled) { scale: 1; opacity: 0.7; }
+  .m-in { animation-duration: var(--m-state); }
+  .m-dialog.m-sheet { translate: 0 0; }
+  @starting-style { .m-dialog.m-sheet[open] { translate: 0 0; } }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}

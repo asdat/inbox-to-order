@@ -21,14 +21,14 @@ onMounted(async () => {
 });
 
 async function confirm() {
-  if (!token.value) return;
+  if (!token.value || busy.value) return;
   busy.value = true;
   error.value = '';
   try {
+    // Stays busy after a success: the order page is about to replace this dialog.
     emit('done', await api.approve(props.draft.id, token.value));
   } catch (e) {
     error.value = e instanceof ApiError ? e.reason : 'Approval failed';
-  } finally {
     busy.value = false;
   }
 }
@@ -54,8 +54,15 @@ async function confirm() {
     <div v-if="error" class="err" role="alert">{{ error }}</div>
     <div class="actions">
       <button class="btn" :disabled="busy" @click="emit('cancel')">Cancel</button>
-      <button class="btn pr" data-test="confirm-approve" :disabled="busy || !token" @click="confirm">
-        Approve and create order
+      <button
+        class="btn pr"
+        :class="{ busy }"
+        data-test="confirm-approve"
+        :disabled="busy || !token"
+        :aria-busy="busy"
+        @click="confirm"
+      >
+        <span v-if="busy" class="spin"></span>{{ busy ? 'Creating the order…' : 'Approve and create order' }}
       </button>
     </div>
   </div>
